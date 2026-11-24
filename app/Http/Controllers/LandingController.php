@@ -87,6 +87,24 @@ class LandingController extends Controller
     }
 
     /**
+     * Hitung harga custom P x L secara server-side.
+     */
+    public function calculateDimensions(\Illuminate\Http\Request $request, Product $product)
+    {
+        $validated = $request->validate([
+            'panjang' => 'required',
+            'lebar'   => 'required',
+        ]);
+
+        $calculation = $product->calculatePriceByDimensions($validated['panjang'], $validated['lebar']);
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => $calculation,
+        ]);
+    }
+
+    /**
      * Public portfolio page.
      */
     public function portfolio()

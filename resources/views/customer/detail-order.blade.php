@@ -462,7 +462,19 @@
       {{-- LEFT column --}}
       <div>
 
-        {{-- Upload Nota --}}
+        {{-- Upload Nota / Status Pembatalan --}}
+        @if($order->status === \App\Models\Order::STATUS_CANCELLED)
+        <div class="co-card" style="border-left: 4px solid #ef4444;">
+          <div class="co-card-head" style="color:#dc2626;"><i class="bi bi-x-octagon-fill"></i> Pesanan Telah Dibatalkan</div>
+          <div class="co-card-body">
+            <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:18px; text-align:center;">
+              <i class="bi bi-x-circle-fill" style="font-size:32px; color:#dc2626; display:block; margin-bottom:8px;"></i>
+              <strong style="color:#991b1b; font-size:15px; display:block; margin-bottom:4px;">Pesanan ini telah dibatalkan</strong>
+              <span style="font-size:13px; color:#b91c1c;">Tagihan pembayaran ditutup dan tidak dapat dilakukan pengunggahan bukti pembayaran.</span>
+            </div>
+          </div>
+        </div>
+        @else
         <div class="co-card">
           <div class="co-card-head"><i class="bi bi-cloud-arrow-up-fill" style="color:#0064e0;"></i> Upload Bukti Pembayaran</div>
           <div class="co-card-body">
@@ -511,6 +523,7 @@
 
           </div>
         </div>
+        @endif
 
         {{-- Riwayat Pembayaran --}}
         <div class="co-card">
@@ -578,11 +591,13 @@
             <div style="
               padding:11px 14px; border-radius:10px; font-size:13px; font-weight:600;
               margin-bottom:18px;
-              background:{{ $isLunas ? '#d1fae5' : '#fef3c7' }};
-              color:{{ $isLunas ? '#065f46' : '#92400e' }};
-              border:1px solid {{ $isLunas ? '#86efac' : '#fcd34d' }};
+              background:{{ $order->status === \App\Models\Order::STATUS_CANCELLED ? '#fee2e2' : ($isLunas ? '#d1fae5' : '#fef3c7') }};
+              color:{{ $order->status === \App\Models\Order::STATUS_CANCELLED ? '#991b1b' : ($isLunas ? '#065f46' : '#92400e') }};
+              border:1px solid {{ $order->status === \App\Models\Order::STATUS_CANCELLED ? '#fca5a5' : ($isLunas ? '#86efac' : '#fcd34d') }};
             ">
-              @if($isLunas)
+              @if($order->status === \App\Models\Order::STATUS_CANCELLED)
+                <i class="bi bi-x-circle-fill"></i> Order ini telah <strong>DIBATALKAN</strong>
+              @elseif($isLunas)
                 <i class="bi bi-check-circle-fill"></i> Order ini sudah <strong>LUNAS</strong>
               @elseif($totalPaid > 0)
                 <i class="bi bi-exclamation-triangle-fill"></i> DP diterima — sisa Rp {{ number_format($sisaTagihan, 0, ',', '.') }}
@@ -592,17 +607,18 @@
             </div>
 
             <div style="display:flex;flex-direction:column;gap:9px;">
-              @if(!$isLunas && $order->isEcommerce())
-                <a href="{{ route('customer.order.midtrans', $order->id) }}"
-                   class="btn-co btn-co-primary btn-co-full"
-                   style="background: linear-gradient(135deg, #4f46e5, #4338ca); justify-content: center; font-size: 14px; padding: 12px; text-decoration: none;">
-                  <i class="bi bi-wallet2"></i> Buka Halaman Bayar Midtrans
-                </a>
-              @endif
               <a href="{{ route('customer.dashboard') }}"
                  class="btn-co btn-co-secondary btn-co-full">
                 <i class="bi bi-arrow-left"></i> Dashboard
               </a>
+              @if(!$isLunas && $order->status !== \App\Models\Order::STATUS_CANCELLED && $order->status !== \App\Models\Order::STATUS_SELESAI)
+                <form action="{{ route('customer.order.cancel', $order->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan #{{ $order->id }}?');" style="margin-top:2px;">
+                  @csrf
+                  <button type="submit" class="btn-co btn-co-full" style="background:#fee2e2; border:1px solid #fca5a5; color:#dc2626; padding:10px; font-size:13px; font-weight:700; border-radius:10px; cursor:pointer; width:100%; justify-content:center;">
+                    <i class="bi bi-x-circle"></i> Batalkan Pesanan
+                  </button>
+                </form>
+              @endif
             </div>
 
           </div>

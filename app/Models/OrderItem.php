@@ -8,7 +8,7 @@ class OrderItem extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['order_id', 'product_id', 'produk', 'harga', 'quantity', 'unit_price'];
+    protected $fillable = ['order_id', 'product_id', 'produk', 'ukuran', 'harga', 'quantity', 'unit_price'];
 
     protected $casts = [
         'harga'      => 'integer',

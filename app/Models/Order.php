@@ -11,27 +11,68 @@ class Order extends Model
 
     const STATUS_ORDER       = 'order';
     const STATUS_ON_PROGRESS = 'on_progress';
+    const STATUS_DIKEMAS     = 'dikemas';   // Perlu Dikemas (khusus e-commerce/Midtrans)
+    const STATUS_DIKIRIM     = 'dikirim';   // Sedang Dikirim (khusus e-commerce/Midtrans)
     const STATUS_SELESAI     = 'selesai';
     const STATUS_CANCELLED   = 'cancelled';
 
-    const STATUSES = [
-        self::STATUS_ORDER       => 'Order',
-        self::STATUS_ON_PROGRESS => 'On Progress',
+    // Status untuk order manual (WA & Nota)
+    const STATUSES_MANUAL = [
+        self::STATUS_ORDER       => 'Order Baru',
+        self::STATUS_ON_PROGRESS => 'Sedang Dikerjakan',
         self::STATUS_SELESAI     => 'Selesai',
-        self::STATUS_CANCELLED   => 'Cancelled',
+        self::STATUS_CANCELLED   => 'Dibatalkan',
+    ];
+
+    // Status untuk order e-commerce (Midtrans)
+    const STATUSES_ECOMMERCE = [
+        self::STATUS_ORDER       => 'Menunggu Pembayaran',
+        self::STATUS_DIKEMAS     => 'Perlu Dikemas',
+        self::STATUS_DIKIRIM     => 'Sedang Dikirim',
+        self::STATUS_SELESAI     => 'Selesai',
+        self::STATUS_CANCELLED   => 'Dibatalkan',
+    ];
+
+    // Semua status (gabungan untuk validasi)
+    const STATUSES = [
+        self::STATUS_ORDER       => 'Order Baru',
+        self::STATUS_ON_PROGRESS => 'Sedang Dikerjakan',
+        self::STATUS_DIKEMAS     => 'Perlu Dikemas',
+        self::STATUS_DIKIRIM     => 'Sedang Dikirim',
+        self::STATUS_SELESAI     => 'Selesai',
+        self::STATUS_CANCELLED   => 'Dibatalkan',
     ];
 
     protected $fillable = [
         'user_id', 'branch_id', 'kategori', 'total', 'keterangan',
         'status', 'nama_pelanggan', 'no_hp', 'alamat',
-        'receipt_path', 'payment_status', 'payment_verified_by', 'payment_verified_at',
-        'snap_token', 'stock_deducted',
+        'shipping_province', 'shipping_regency', 'shipping_district', 'shipping_village', 'shipping_detail',
+        'kurir', 'nomor_resi', 'shipping_cost',
+        'receipt_path', 'payment_status', 'payment_method', 'payment_verified_by', 'payment_verified_at',
+        'snap_token', 'midtrans_order_id', 'stock_deducted',
     ];
 
     protected $casts = [
-        'total'          => 'integer',
-        'stock_deducted' => 'boolean',
+        'total'         => 'integer',
+        'shipping_cost' => 'integer',
+        'stock_deducted'=> 'boolean',
     ];
+
+    /**
+     * Apakah order ini menggunakan pembayaran Midtrans (e-commerce)?
+     */
+    public function isMidtrans(): bool
+    {
+        return $this->payment_method === 'midtrans';
+    }
+
+    /**
+     * Total tagihan sudah termasuk ongkos kirim.
+     */
+    public function getGrandTotalAttribute(): int
+    {
+        return (int) $this->total + (int) ($this->shipping_cost ?? 0);
+    }
 
     /**
      * Check if this order contains only e-commerce products.
@@ -78,15 +119,37 @@ class Order extends Model
     }
 
     /**
-     * Remaining balance.
+     * Remaining balance (termasuk ongkos kirim).
      */
     public function getSisaTagihanAttribute(): int
     {
-        return max(0, $this->total - $this->total_dibayar);
+        return max(0, $this->grand_total - $this->total_dibayar);
     }
 
     /**
-     * Status badge color helper.
+     * Apakah order sudah lunas.
+     */
+    public function getIsPaidAttribute(): bool
+    {
+        return $this->sisa_tagihan <= 0;
+    }
+
+    /**
+     * Status pembayaran dalam bahasa manusia.
+     */
+    public function getPaymentStatusLabelAttribute(): string
+    {
+        return match ($this->payment_status) {
+            'verified' => 'Lunas / Terverifikasi',
+            'pending'  => 'Menunggu Verifikasi',
+            'rejected' => 'Ditolak',
+            'expired'  => 'Kedaluwarsa',
+            default    => $this->is_paid ? 'Lunas' : 'Belum Bayar',
+        };
+    }
+
+    /**
+     * Status badge color helper - mendukung status e-commerce baru.
      */
     public function getStatusBadgeAttribute(): string
     {
@@ -94,7 +157,10 @@ class Order extends Model
             case self::STATUS_ORDER:
                 return 'badge-primary';
             case self::STATUS_ON_PROGRESS:
+            case self::STATUS_DIKEMAS:
                 return 'badge-warning';
+            case self::STATUS_DIKIRIM:
+                return 'badge-info';
             case self::STATUS_SELESAI:
                 return 'badge-success';
             case self::STATUS_CANCELLED:
@@ -118,11 +184,14 @@ class Order extends Model
     }
 
     /**
-     * Status label for display.
+     * Status label - untuk Midtrans pakai label e-commerce, untuk manual pakai label biasa.
      */
     public function getStatusLabelAttribute(): string
     {
-        return isset(self::STATUSES[$this->status]) ? self::STATUSES[$this->status] : ucfirst($this->status);
+        if ($this->isMidtrans()) {
+            return self::STATUSES_ECOMMERCE[$this->status] ?? ucfirst($this->status);
+        }
+        return self::STATUSES_MANUAL[$this->status] ?? self::STATUSES[$this->status] ?? ucfirst($this->status);
     }
 
     /**

@@ -14,6 +14,7 @@ class Payment extends Model
         'user_id',
         'jumlah',
         'metode',
+        'midtrans_transaction_id',
         'bukti',
         'keterangan',
         'tanggal_bayar',

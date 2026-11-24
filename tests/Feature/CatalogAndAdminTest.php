@@ -178,6 +178,13 @@ class CatalogAndAdminTest extends TestCase
         ]);
 
         $order = Order::where('nama_pelanggan', 'Budi Advertising Test')->first();
+        $this->assertNotNull($order);
+        $this->assertDatabaseHas('order_items', [
+            'order_id' => $order->id,
+            'produk'   => 'Neon Box Acrylic',
+            'harga'    => 750000,
+        ]);
+        $this->assertCount(1, $order->fresh()->items);
 
         $response = $this->actingAs($this->admin)->put('/status-order/' . $order->id . '/status', [
             'status' => 'on_progress',

@@ -797,9 +797,12 @@
     <button type="button" class="btn-action-add" onclick="openModal('catatBayarModal')">
       + Bayar
     </button>
-    <button type="button" id="admin-pay-midtrans-btn" class="btn-action-add" style="background: linear-gradient(135deg, #6366f1, #4f46e5);" title="Bayar via Midtrans (QRIS / VA / E-Wallet)">
-      <i class="bi bi-wallet2"></i> Midtrans
+    @if($order->payment_method === 'midtrans')
+    {{-- Admin TIDAK bisa bayar via Midtrans — hanya bisa cek status --}}
+    <button type="button" id="admin-check-midtrans-btn" class="btn-action-add" style="background: linear-gradient(135deg, #6366f1, #4f46e5);" title="Cek status pembayaran Midtrans dari server">
+      <i class="bi bi-arrow-repeat"></i> Cek Status Midtrans
     </button>
+    @endif
     @endif
     @php $firstPayment = $allPayments && count($allPayments) > 0 ? $allPayments[0] : null; @endphp
     @if($firstPayment)
@@ -885,6 +888,96 @@
     {{ $order->keterangan ?: 'Tidak ada keterangan untuk order ini.' }}
   </div>
 </div>
+
+@if($order->payment_method === 'midtrans')
+{{-- ═══════════════════════════════════════════════ --}}
+{{-- INFORMASI PENGIRIMAN & NOMOR RESI (E-Commerce) --}}
+{{-- ═══════════════════════════════════════════════ --}}
+<div class="ticket-section" style="border-left: 4px solid #6366f1;">
+  <div class="ticket-section-title" style="color:#4f46e5;">
+    <i class="bi bi-truck"></i> Informasi Pengiriman (E-Commerce)
+  </div>
+
+  {{-- Alamat pengiriman pelanggan --}}
+  @if($order->shipping_province || $order->shipping_regency)
+  <table class="ticket-info-table" style="margin-bottom:14px;">
+    <tr>
+      <th>Provinsi</th>
+      <td>{{ $order->shipping_province ?? '-' }}</td>
+    </tr>
+    <tr>
+      <th>Kabupaten/Kota</th>
+      <td>{{ $order->shipping_regency ?? '-' }}</td>
+    </tr>
+    <tr>
+      <th>Kecamatan</th>
+      <td>{{ $order->shipping_district ?? '-' }}</td>
+    </tr>
+    <tr>
+      <th>Kelurahan</th>
+      <td>{{ $order->shipping_village ?? '-' }}</td>
+    </tr>
+    <tr>
+      <th>Alamat Lengkap</th>
+      <td>{{ $order->shipping_detail ?? '-' }}</td>
+    </tr>
+    @if($order->shipping_cost)
+    <tr>
+      <th>Ongkos Kirim</th>
+      <td><strong>Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</strong></td>
+    </tr>
+    @endif
+  </table>
+  @else
+  <div style="padding:10px; background:#fef3c7; border-radius:8px; color:#92400e; font-size:13px; margin-bottom:14px;">
+    <i class="bi bi-exclamation-triangle-fill"></i> Pelanggan belum mengisi alamat pengiriman.
+  </div>
+  @endif
+
+  {{-- Form input resi oleh admin --}}
+  <div style="background:#f8f7ff; border:1px solid #c4b5fd; border-radius:10px; padding:16px;">
+    <div style="font-weight:700; color:#4f46e5; margin-bottom:10px; font-size:14px;">
+      <i class="bi bi-box-seam"></i> Input Nomor Resi Pengiriman
+    </div>
+    @if($order->nomor_resi)
+    <div style="padding:10px 14px; background:#d1fae5; border-radius:8px; font-size:13px; margin-bottom:10px;">
+      <i class="bi bi-check-circle-fill" style="color:#059669;"></i>
+      <strong>Resi sudah diinput:</strong> {{ $order->kurir }} — {{ $order->nomor_resi }}
+    </div>
+    @endif
+    <form method="POST" action="{{ route('status_order.save_resi', $order->id) }}">
+      @csrf
+      <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
+        <div>
+          <label style="font-size:12px; font-weight:600; color:#374151; display:block; margin-bottom:4px;">Kurir / Jasa Kirim</label>
+          <select name="kurir" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px; font-size:13px;" required>
+            <option value="">-- Pilih Kurir --</option>
+            <option value="GoSend" {{ $order->kurir === 'GoSend' ? 'selected' : '' }}>GoSend</option>
+            <option value="GrabExpress" {{ $order->kurir === 'GrabExpress' ? 'selected' : '' }}>GrabExpress</option>
+            <option value="Kurir Toko" {{ $order->kurir === 'Kurir Toko' ? 'selected' : '' }}>Kurir Toko (Antar Sendiri)</option>
+            <option value="JNE" {{ $order->kurir === 'JNE' ? 'selected' : '' }}>JNE</option>
+            <option value="J&T" {{ $order->kurir === 'J&T' ? 'selected' : '' }}>J&T</option>
+            <option value="SiCepat" {{ $order->kurir === 'SiCepat' ? 'selected' : '' }}>SiCepat</option>
+            <option value="Lainnya" {{ $order->kurir === 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:600; color:#374151; display:block; margin-bottom:4px;">Nomor Resi</label>
+          <input type="text" name="nomor_resi" value="{{ $order->nomor_resi }}"
+                 placeholder="mis: GOX123456789"
+                 style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px; font-size:13px;"
+                 required>
+        </div>
+        <div>
+          <button type="submit" class="btn-action-add" style="white-space:nowrap; margin:0;">
+            <i class="bi bi-save"></i> Simpan Resi
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+@endif
 
 {{-- ═══════════════════════════════════════════════ --}}
 {{-- BUKTI BAYAR DARI PELANGGAN                     --}}
@@ -1450,72 +1543,51 @@
     }
   }
 
-  // Midtrans Payment Handler for Admin
-  const adminPayBtn = document.getElementById('admin-pay-midtrans-btn');
-  if (adminPayBtn) {
-    adminPayBtn.addEventListener('click', function () {
-      adminPayBtn.disabled = true;
-      adminPayBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Loading...';
+  // Cek Status Midtrans Handler untuk Admin (bukan untuk bayar!)
+  const adminCheckBtn = document.getElementById('admin-check-midtrans-btn');
+  if (adminCheckBtn) {
+    adminCheckBtn.addEventListener('click', function () {
+      adminCheckBtn.disabled = true;
+      adminCheckBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Mengecek...';
 
-      fetch("{{ route('order.snap.token', $order->id) }}", {
-        headers: {
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
-        }
+      fetch("{{ route('status_order.midtrans_status', $order->id) }}", {
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
       })
       .then(async res => {
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data || data.status === 'error') {
-          throw new Error((data && data.message) ? data.message : 'HTTP ' + res.status + ': Gagal memuat token Midtrans');
-        }
+        if (!res.ok || !data) throw new Error('Gagal menghubungi server');
         return data;
       })
       .then(data => {
-        adminPayBtn.disabled = false;
-        adminPayBtn.innerHTML = '<i class="bi bi-wallet2"></i> Midtrans';
+        adminCheckBtn.disabled = false;
+        adminCheckBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Cek Status Midtrans';
 
-        function triggerAdminSnap() {
-          if (!window.snap || typeof window.snap.pay !== 'function') {
-            alert('Script Midtrans Snap belum siap. Silakan klik sekali lagi.');
-            return;
-          }
-          window.snap.pay(data.snap_token, {
-            onSuccess: function (result) {
-              alert('Pembayaran Midtrans berhasil!');
-              window.location.reload();
-            },
-            onPending: function (result) {
-              alert('Instruksi pembayaran dibuat.');
-              window.location.reload();
-            },
-            onError: function (result) {
-              alert('Pembayaran gagal: ' + (result.status_message || 'Terjadi gangguan'));
-            }
-          });
-        }
+        const msg = [
+          '📦 Status Pembayaran Midtrans',
+          '─────────────────────────',
+          `Order ID    : #${data.order_id}`,
+          `Metode      : ${data.payment_method}`,
+          `Status      : ${data.payment_status}`,
+          `Total       : Rp ${Number(data.total).toLocaleString('id-ID')}`,
+          `Sudah Bayar : Rp ${Number(data.total_dibayar).toLocaleString('id-ID')}`,
+          `Sisa        : Rp ${Number(data.sisa_tagihan).toLocaleString('id-ID')}`,
+          `Snap Token  : ${data.snap_token}`,
+          `Lunas       : ${data.is_lunas ? '✅ Ya' : '❌ Belum'}`,
+        ].join('\n');
 
-        if (typeof window.snap === 'undefined') {
-          const script = document.createElement('script');
-          script.src = data.snap_url;
-          script.setAttribute('data-client-key', data.client_key);
-          script.onload = triggerAdminSnap;
-          document.head.appendChild(script);
-        } else {
-          triggerAdminSnap();
-        }
+        alert(msg);
+        if (data.is_lunas) window.location.reload();
       })
       .catch(err => {
-        adminPayBtn.disabled = false;
-        adminPayBtn.innerHTML = '<i class="bi bi-wallet2"></i> Midtrans';
-        alert('Gagal membuka Midtrans: ' + err.message);
-        console.error('Midtrans Snap Error:', err);
+        adminCheckBtn.disabled = false;
+        adminCheckBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Cek Status Midtrans';
+        alert('Gagal mengecek status: ' + err.message);
       });
     });
   }
 </script>
 
-@if(!$isLunas && \App\Services\MidtransService::isConfigured())
-  <script src="{{ \App\Services\MidtransService::getSnapUrl() }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
-@endif
+{{-- Script Midtrans Snap TIDAK dimuat di halaman admin --}}
+{{-- Admin hanya bisa cek status, bukan bayar via Snap --}}
 
 @endsection

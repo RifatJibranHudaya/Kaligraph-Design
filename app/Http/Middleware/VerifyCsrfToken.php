@@ -15,5 +15,7 @@ class VerifyCsrfToken extends Middleware
         'midtrans/*',
         'midtrans/webhook',
         'api/midtrans/*',
+        'customer/order/*/midtrans-success',
+        'customer/order/*/midtrans-sync',
     ];
 }

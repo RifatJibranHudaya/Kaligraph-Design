@@ -3,13 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\Payment;
-use App\Models\Product;
 use App\Services\MidtransService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class MidtransController extends Controller
@@ -39,18 +36,38 @@ class MidtransController extends Controller
 
         $sisaTagihan = max(0, (int) $order->sisa_tagihan);
         $totalPaid = (int) $order->total_dibayar;
-        $orderTotal = (int) $order->total;
+        $orderTotal = (int) $order->grand_total;
         $isLunas = $sisaTagihan <= 0;
 
-        // Ensure snap token is created if configured and order is not yet paid
+        // Auto-sync status from Midtrans API if order has a pending Midtrans transaction
+        if (!$isLunas && !empty($order->midtrans_order_id) && MidtransService::isConfigured()) {
+            try {
+                $midtransService = new MidtransService();
+                $syncResult = $midtransService->syncStatusFromMidtrans($order);
+                if (!empty($syncResult['is_paid'])) {
+                    $order->refresh();
+                    $sisaTagihan = max(0, (int) $order->sisa_tagihan);
+                    $totalPaid = (int) $order->total_dibayar;
+                    $isLunas = $sisaTagihan <= 0;
+                }
+            } catch (\Throwable $e) {
+                Log::debug("Auto-sync status failed for order #{$order->id}: " . $e->getMessage());
+            }
+        }
+
+        $hasShippingAddress = !empty($order->shipping_province) && !empty($order->shipping_detail) && (int) $order->shipping_cost > 0;
+
+        // Ensure snap token is created if configured, order is not yet paid, and address is filled
         $snapToken = $order->snap_token;
-        if (!$isLunas && empty($snapToken) && MidtransService::isConfigured()) {
+        if ($hasShippingAddress && !$isLunas && empty($snapToken) && MidtransService::isConfigured()) {
             try {
                 $midtransService = new MidtransService();
                 $snapToken = $midtransService->createSnapToken($order, $sisaTagihan);
             } catch (\Throwable $e) {
                 Log::warning("Could not auto-generate Snap token for Order #{$order->id}: " . $e->getMessage());
             }
+        } elseif (!$hasShippingAddress) {
+            $snapToken = null;
         }
 
         return view('customer.midtrans-payment', compact(
@@ -59,12 +76,17 @@ class MidtransController extends Controller
             'totalPaid',
             'sisaTagihan',
             'isLunas',
-            'snapToken'
+            'snapToken',
+            'hasShippingAddress'
         ));
     }
 
     /**
      * Client-side Snap payment success confirmation endpoint.
+     *
+     * Payload dari browser TIDAK dipercaya. Endpoint ini hanya memicu
+     * verifikasi ulang ke API Midtrans; pencatatan pembayaran dilakukan
+     * oleh webhook / syncStatusFromMidtrans.
      */
     public function paymentSuccessCallback(Request $request, Order $order): JsonResponse
     {
@@ -77,53 +99,56 @@ class MidtransController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
         }
 
-        $result = $request->input('result', []);
-        $transactionId = $result['transaction_id'] ?? ('SNAP-' . time());
-        $paymentType = $result['payment_type'] ?? 'midtrans';
-        $grossAmount = (int) round((float) ($result['gross_amount'] ?? $order->sisa_tagihan));
+        if (!MidtransService::isConfigured()) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Midtrans belum dikonfigurasi.',
+            ], 503);
+        }
 
-        DB::transaction(function () use ($order, $grossAmount, $paymentType, $transactionId) {
-            $order = Order::lockForUpdate()->findOrFail($order->id);
+        $result = (new MidtransService())->syncStatusFromMidtrans($order);
+        $order->refresh();
 
-            // Deduct stock if not yet deducted
-            if (!$order->stock_deducted) {
-                $order->loadMissing('items.product');
-                foreach ($order->items as $item) {
-                    if ($item->product_id) {
-                        $p = Product::lockForUpdate()->find($item->product_id);
-                        if ($p) {
-                            $p->decrement('stock', min($p->stock, $item->quantity));
-                        }
-                    }
-                }
-                $order->stock_deducted = true;
-            }
-
-            // Create payment record if not yet created
-            $exists = Payment::where('order_id', $order->id)
-                ->where('keterangan', 'like', "%{$transactionId}%")
-                ->exists();
-
-            if (!$exists) {
-                Payment::create([
-                    'order_id'      => $order->id,
-                    'user_id'       => $order->user_id,
-                    'jumlah'        => $grossAmount > 0 ? $grossAmount : $order->sisa_tagihan,
-                    'metode'        => substr('midtrans_' . $paymentType, 0, 30),
-                    'bukti'         => null,
-                    'keterangan'    => 'Pembayaran Midtrans (' . $transactionId . ')',
-                    'tanggal_bayar' => now(),
-                ]);
-            }
-
-            $order->payment_status = 'verified';
-            $order->payment_verified_at = now();
-            $order->save();
-        });
+        $isPaid = (int) $order->sisa_tagihan <= 0;
 
         return response()->json([
-            'status'  => 'success',
-            'message' => 'Pembayaran berhasil dikonfirmasi dan diverifikasi.',
+            'status'        => $isPaid ? 'success' : ($result['status'] ?? 'pending'),
+            'is_lunas'      => $isPaid,
+            'is_paid'       => $isPaid,
+            'message'       => $result['message'] ?? 'Status pembayaran diperbarui.',
+            'order_status'  => $order->status,
+            'sisa_tagihan'  => (int) $order->sisa_tagihan,
+        ], $isPaid ? 200 : 202);
+    }
+
+    /**
+     * Endpoint for customer/admin to trigger active status sync with Midtrans API.
+     */
+    public function syncCustomerPaymentStatus(Order $order): JsonResponse
+    {
+        $authUser = Auth::guard('customer')->user() ?: Auth::guard('web')->user();
+        if (!$authUser) {
+            return response()->json(['status' => 'error', 'message' => 'Silakan login terlebih dahulu.'], 401);
+        }
+
+        if ($authUser->isCustomer() && $order->user_id !== $authUser->id) {
+            return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $midtransService = new MidtransService();
+        $result = $midtransService->syncStatusFromMidtrans($order);
+
+        $order->refresh();
+
+        return response()->json([
+            'status'             => $result['status'],
+            'is_lunas'           => $order->sisa_tagihan <= 0,
+            'total_dibayar'      => $order->total_dibayar,
+            'sisa_tagihan'       => $order->sisa_tagihan,
+            'payment_status'     => $order->payment_status,
+            'order_status'       => $order->status,
+            'order_status_label' => $order->status_label,
+            'message'            => $result['message'],
         ]);
     }
 
@@ -154,6 +179,21 @@ class MidtransController extends Controller
                 'status'  => 'error',
                 'message' => 'Pembayaran via Midtrans hanya tersedia untuk produk e-commerce.',
             ], 403);
+        }
+
+        // Check if shipping address is filled and covered before allowing payment
+        if (empty($order->shipping_province) || empty($order->shipping_detail) || empty($order->shipping_regency)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Alamat pengiriman wajib diisi terlebih dahulu sebelum melakukan pembayaran Midtrans.',
+            ], 422);
+        }
+
+        if ((int) $order->shipping_cost <= 0) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Wilayah pengiriman belum tercover oleh layanan kami atau ongkir belum valid.',
+            ], 422);
         }
 
         if (!MidtransService::isConfigured()) {
@@ -191,6 +231,83 @@ class MidtransController extends Controller
                 'message' => 'Gagal membuat tagihan pembayaran Midtrans: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Save shipping address for an order before Midtrans payment.
+     */
+    public function saveShippingAddress(Request $request, Order $order): JsonResponse
+    {
+        $authUser = Auth::guard('customer')->user() ?: Auth::guard('web')->user();
+        if (!$authUser) {
+            return response()->json(['status' => 'error', 'message' => 'Silakan login terlebih dahulu.'], 401);
+        }
+
+        if ($authUser->isCustomer() && $order->user_id !== $authUser->id) {
+            return response()->json(['status' => 'error', 'message' => 'Akses ditolak.'], 403);
+        }
+
+        $validated = $request->validate([
+            'shipping_province' => 'required|string|max:100',
+            'shipping_regency'  => 'required|string|max:150',
+            'shipping_district' => 'required|string|max:150',
+            'shipping_village'  => 'required|string|max:150',
+            'shipping_detail'   => 'required|string|max:500',
+        ]);
+
+        // Otomatis cari ongkir dari master tarif (shipping_rates) yang dikelola admin.
+        $rate = \App\Models\ShippingRate::findByRegencyName($validated['shipping_regency']);
+
+        if (!$rate || (int) $rate->biaya_kirim <= 0) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Mohon maaf, pengiriman online saat ini hanya melayani wilayah Jawa Tengah (Demak, Semarang, Kudus, Jepara, Purwodadi/Grobogan). Kabupaten/Kota yang Anda pilih belum tercover oleh armada pengiriman kami.',
+            ], 422);
+        }
+
+        $shippingCost     = (int) $rate->biaya_kirim;
+        $shippingAreaName = $rate->area_name;
+
+        $order->update(array_merge($validated, [
+            'shipping_cost' => $shippingCost,
+        ]));
+
+        // Build full alamat string from all fields
+        $fullAddress = implode(', ', array_filter([
+            $validated['shipping_detail'],
+            $validated['shipping_village'],
+            $validated['shipping_district'],
+            $validated['shipping_regency'],
+            $validated['shipping_province'],
+        ]));
+        $order->update(['alamat' => $fullAddress]);
+
+        // Reset snap token so newly generated token will include customer and address details
+        $order->snap_token = null;
+        $order->save();
+
+        // Generate fresh Snap token if Midtrans is configured and order is unpaid
+        $snapToken = null;
+        $sisaTagihan = max(0, (int) $order->sisa_tagihan);
+        if ($sisaTagihan > 0 && MidtransService::isConfigured()) {
+            try {
+                $midtransService = new MidtransService();
+                $snapToken = $midtransService->createSnapToken($order, $sisaTagihan);
+            } catch (\Throwable $e) {
+                Log::warning("Could not auto-generate Snap token for Order #{$order->id} after address update: " . $e->getMessage());
+            }
+        }
+
+        return response()->json([
+            'status'        => 'success',
+            'message'       => 'Alamat pengiriman berhasil disimpan! Tombol pembayaran Midtrans kini telah aktif.',
+            'alamat'        => $fullAddress,
+            'snap_token'    => $snapToken,
+            'shipping_cost' => $shippingCost,
+            'shipping_area' => $shippingAreaName,
+            'shipping_cost_formatted' => $shippingCost > 0 ? 'Rp ' . number_format($shippingCost, 0, ',', '.') : null,
+            'area_covered'  => $shippingCost > 0,
+        ]);
     }
 
     /**

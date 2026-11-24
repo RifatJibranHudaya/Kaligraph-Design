@@ -476,6 +476,57 @@
         </div>
       </div>
 
+      @if($product->hasCalculator())
+        <!-- Kalkulator Dimensi P x L -->
+        <div class="calculator-card" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 20px; margin-bottom:24px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div style="font-size:13px; font-weight:800; color:var(--ink-deep); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
+              <span>📐 Kalkulator Dimensi P × L</span>
+            </div>
+            @if($product->price_per_m2 > 0)
+              <span style="font-size:12px; font-weight:700; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:6px;">
+                Rp {{ number_format($product->price_per_m2, 0, ',', '.') }} / m²
+              </span>
+            @endif
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">
+                Panjang (Meter)
+              </label>
+              <input type="text" id="calc-panjang" class="form-control" placeholder="cth. 1 atau 1.5" value="1.0" style="font-size:14px; font-weight:700; text-align:center; border-radius:10px; border:1px solid #cbd5e1; padding:8px;">
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">
+                Lebar (Meter)
+              </label>
+              <input type="text" id="calc-lebar" class="form-control" placeholder="cth. 0.5 atau 0,5" value="0.5" style="font-size:14px; font-weight:700; text-align:center; border-radius:10px; border:1px solid #cbd5e1; padding:8px;">
+            </div>
+          </div>
+
+          <!-- Rincian Hasil Hitungan -->
+          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:12px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span style="color:var(--text-muted);">Luas Aktual:</span>
+              <span id="calc-actual-area" style="font-weight:700; color:var(--ink-deep);">0,50 m²</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span style="color:var(--text-muted);">Luas Hitung (Min. {{ $product->min_area_m2 ?: '1.0' }} m²):</span>
+              <span id="calc-billable-area" style="font-weight:700; color:var(--ink-deep);">1,00 m²</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding-top:6px; border-top:1px dashed #e2e8f0; font-size:13px;">
+              <span style="font-weight:700; color:var(--ink-deep);">Estimasi Biaya:</span>
+              <span id="calc-subtotal-display" style="font-weight:800; color:#059669; font-size:15px;">Rp 250.000</span>
+            </div>
+          </div>
+
+          <div style="font-size:11px; color:var(--text-muted); line-height:1.4;">
+            * Input desimal mendukung koma (<code>0,5</code>) maupun titik (<code>0.5</code>). Perhitungan final otomatis dihitung ulang di server.
+          </div>
+        </div>
+      @endif
+
       <!-- Action Buttons depending on Sub-Modul -->
       @if($product->isEcommerce())
         @if($product->stock > 0)
@@ -517,7 +568,7 @@
         </a>
       @else
         <!-- Pesanan Kustom WA Button -->
-        <a href="{{ \App\Helpers\FormatHelper::whatsappUrl('Halo Kafa Advertising, saya berminat konsultasi & memesan produk custom ' . $product->nama . ' (Estimasi: ' . $product->harga_display . ')') }}" target="_blank" class="btn-buy-rail" style="background: linear-gradient(135deg, #059669, #047857); margin-top: 20px;">
+        <a id="btn-custom-wa-order" href="{{ \App\Helpers\FormatHelper::whatsappUrl('Halo Kafa Advertising, saya berminat konsultasi & memesan produk custom ' . $product->nama . ' (Estimasi: ' . $product->harga_display . ')') }}" target="_blank" class="btn-buy-rail" style="background: linear-gradient(135deg, #059669, #047857); margin-top: 20px;">
           <span>📱 Konsultasi & Pesan via WhatsApp</span>
         </a>
       @endif
@@ -563,6 +614,67 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  // P x L Dimension Calculator Live Sync
+  const calcP = document.getElementById('calc-panjang');
+  const calcL = document.getElementById('calc-lebar');
+  const actualAreaSpan = document.getElementById('calc-actual-area');
+  const billableAreaSpan = document.getElementById('calc-billable-area');
+  const subtotalSpan = document.getElementById('calc-subtotal-display');
+  const btnCustomWa = document.getElementById('btn-custom-wa-order');
+
+  let calcTimer = null;
+  const baseWaPhone = "6281228020275";
+  const productName = @json($product->nama);
+
+  function syncCalculation() {
+    if (!calcP || !calcL) return;
+
+    const pVal = calcP.value.trim();
+    const lVal = calcL.value.trim();
+
+    if (!pVal || !lVal) return;
+
+    fetch("{{ route('katalog.hitung_dimensi', $product->id) }}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+      },
+      body: JSON.stringify({
+        panjang: pVal,
+        lebar: lVal
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.status === 'success' && data.data) {
+        const d = data.data;
+        if (actualAreaSpan) actualAreaSpan.textContent = d.actual_area_m2.toFixed(2).replace('.', ',') + ' m²';
+        if (billableAreaSpan) billableAreaSpan.textContent = d.billable_area_m2.toFixed(2).replace('.', ',') + ' m²';
+        if (subtotalSpan) subtotalSpan.textContent = d.subtotal_formatted;
+
+        if (btnCustomWa) {
+          const msg = `Halo Kafa Advertising, saya berminat memesan custom ${productName} dengan ukuran ${pVal}m x ${lVal}m (Estimasi Luas: ${d.actual_area_m2} m², ${d.subtotal_formatted})`;
+          btnCustomWa.href = `https://wa.me/${baseWaPhone}?text=${encodeURIComponent(msg)}`;
+        }
+      }
+    })
+    .catch(err => console.debug('Calc sync error:', err));
+  }
+
+  if (calcP && calcL) {
+    calcP.addEventListener('input', () => {
+      clearTimeout(calcTimer);
+      calcTimer = setTimeout(syncCalculation, 300);
+    });
+    calcL.addEventListener('input', () => {
+      clearTimeout(calcTimer);
+      calcTimer = setTimeout(syncCalculation, 300);
+    });
+    // Trigger initial calculation
+    syncCalculation();
+  }
   const qtyInput = document.getElementById('product-quantity');
   const cartQtyVal = document.getElementById('cart-quantity-val');
   const btnMidtrans = document.getElementById('btn-midtrans-pay');

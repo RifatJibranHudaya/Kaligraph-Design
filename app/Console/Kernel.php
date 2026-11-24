@@ -12,7 +12,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Batalkan order Midtrans yang tidak dibayar & kembalikan stok.
+        $schedule->command('orders:expire-unpaid')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
     }
 
     /**

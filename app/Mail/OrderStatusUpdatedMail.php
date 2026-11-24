@@ -35,6 +35,8 @@ class OrderStatusUpdatedMail extends Mailable
         $statusLabels = [
             'order'       => 'Order Baru',
             'on_progress' => 'Sedang Dikerjakan',
+            'dikemas'     => 'Perlu Dikemas',
+            'dikirim'     => 'Sedang Dikirim',
             'selesai'     => 'Selesai',
             'cancelled'   => 'Dibatalkan',
         ];

@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Services\OrderNotifier;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,17 @@ class StatusOrderController extends Controller
     public function index(Request $request)
     {
         $query = Order::with(['user', 'branch', 'items.product', 'payments'])->latest('id');
+
+        // Filter by payment method submodule (manual / midtrans)
+        $submodule = $request->get('submodule', 'semua');
+        if ($submodule === 'manual') {
+            $query->where(function ($q) {
+                $q->where('payment_method', 'manual')
+                  ->orWhereNull('payment_method');
+            });
+        } elseif ($submodule === 'midtrans') {
+            $query->where('payment_method', 'midtrans');
+        }
 
         // Filter by status tab
         if ($request->filled('status') && $request->status !== 'semua') {
@@ -34,19 +46,40 @@ class StatusOrderController extends Controller
 
         $orders = $query->paginate(15);
 
-        // Counts per status for tab badges
+        // Counts per status for tab badges (respect submodule filter)
+        $countBase = Order::query();
+        if ($submodule === 'manual') {
+            $countBase->where(function ($q) {
+                $q->where('payment_method', 'manual')
+                  ->orWhereNull('payment_method');
+            });
+        } elseif ($submodule === 'midtrans') {
+            $countBase->where('payment_method', 'midtrans');
+        }
+
         $statusCounts = [
-            'semua'       => Order::count(),
-            'order'       => Order::where('status', 'order')->count(),
-            'on_progress' => Order::where('status', 'on_progress')->count(),
-            'selesai'     => Order::where('status', 'selesai')->count(),
-            'cancelled'   => Order::where('status', 'cancelled')->count(),
+            'semua'       => (clone $countBase)->count(),
+            'order'       => (clone $countBase)->where('status', 'order')->count(),
+            'on_progress' => (clone $countBase)->where('status', 'on_progress')->count(),
+            'dikemas'     => (clone $countBase)->where('status', 'dikemas')->count(),
+            'dikirim'     => (clone $countBase)->where('status', 'dikirim')->count(),
+            'selesai'     => (clone $countBase)->where('status', 'selesai')->count(),
+            'cancelled'   => (clone $countBase)->where('status', 'cancelled')->count(),
+        ];
+
+        // Submodule counts (all statuses)
+        $submoduleCounts = [
+            'semua'    => Order::count(),
+            'manual'   => Order::where(function ($q) {
+                $q->where('payment_method', 'manual')->orWhereNull('payment_method');
+            })->count(),
+            'midtrans' => Order::where('payment_method', 'midtrans')->count(),
         ];
 
         // Fetch categories for option values in new order modal
         $categories = Category::active()->ordered()->get();
 
-        return view('status-order.index', compact('orders', 'statusCounts', 'categories'));
+        return view('status-order.index', compact('orders', 'statusCounts', 'categories', 'submoduleCounts'));
     }
 
     /**
@@ -55,10 +88,11 @@ class StatusOrderController extends Controller
     public function updateStatus(Request $request, Order $order)
     {
         $validated = $request->validate([
-            'status' => 'required|string|in:order,on_progress,selesai,cancelled',
+            'status' => 'required|string|in:order,on_progress,dikemas,dikirim,selesai,cancelled',
         ]);
 
         $oldStatus = $order->status_label;
+        $oldRawStatus = $order->status;
 
         try {
             $order = OrderService::updateStatus($order, $validated['status']);
@@ -74,6 +108,10 @@ class StatusOrderController extends Controller
             "Status Order #{$order->id} diubah dari '{$oldStatus}' menjadi '{$newStatus}'",
             $order->id
         );
+
+        if ($oldRawStatus !== $order->status) {
+            OrderNotifier::statusUpdated($order, $oldStatus, $newStatus);
+        }
 
         return back()->with('success', "Status Order #{$order->id} berhasil diubah menjadi '{$newStatus}'.");
     }
@@ -132,7 +170,71 @@ class StatusOrderController extends Controller
             $order->id
         );
 
+        OrderNotifier::orderCreated($order, 'Input Admin');
+
         return back()->with('success', "Order #{$order->id} berhasil dibuat.");
+    }
+
+    /**
+     * Simpan nomor resi dan kurir pengiriman oleh admin.
+     */
+    public function saveResi(Request $request, Order $order)
+    {
+        $validated = $request->validate([
+            'kurir'       => 'required|string|max:50',
+            'nomor_resi'  => 'required|string|max:100',
+        ], [
+            'kurir.required'      => 'Nama kurir wajib diisi.',
+            'nomor_resi.required' => 'Nomor resi wajib diisi.',
+        ]);
+
+        $order->update($validated);
+
+        ActivityLogService::log(
+            'update_resi',
+            'status_order',
+            "Resi Order #{$order->id} diperbarui: [{$validated['kurir']}] {$validated['nomor_resi']}",
+            $order->id
+        );
+
+        OrderNotifier::shippingUpdated($order->fresh());
+
+        return back()->with('success', "Nomor resi berhasil disimpan: {$validated['kurir']} - {$validated['nomor_resi']}");
+    }
+
+    /**
+     * AJAX: Cek status pembayaran Midtrans langsung ke API Midtrans (untuk admin).
+     */
+    public function checkMidtransStatus(Order $order)
+    {
+        if ($order->payment_method !== 'midtrans' && !$order->snap_token) {
+            return response()->json(['status' => 'error', 'message' => 'Bukan order Midtrans.'], 400);
+        }
+
+        // Coba sinkronkan status secara real-time dari Midtrans API jika ada identifier
+        $syncMsg = null;
+        if (!empty($order->midtrans_order_id) && \App\Services\MidtransService::isConfigured()) {
+            try {
+                $service = new \App\Services\MidtransService();
+                $res = $service->syncStatusFromMidtrans($order);
+                $syncMsg = $res['message'] ?? null;
+                $order->refresh();
+            } catch (\Throwable $e) {
+                $syncMsg = 'Sinkronisasi gagal: ' . $e->getMessage();
+            }
+        }
+
+        return response()->json([
+            'order_id'       => $order->id,
+            'payment_status' => $order->payment_status ?? 'unknown',
+            'payment_method' => $order->payment_method,
+            'total'          => $order->total,
+            'total_dibayar'  => $order->total_dibayar,
+            'sisa_tagihan'   => $order->sisa_tagihan,
+            'snap_token'     => $order->snap_token ? '✓ Token tersedia' : '✗ Belum ada token',
+            'is_lunas'       => $order->sisa_tagihan <= 0,
+            'sync_message'   => $syncMsg,
+        ]);
     }
 
     /**

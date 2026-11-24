@@ -19,6 +19,7 @@ use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StatusOrderController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -34,9 +35,22 @@ Route::get('/', [LandingController::class, 'index'])->name('home');
 Route::get('/katalog', [LandingController::class, 'categories'])->name('katalog');
 Route::get('/katalog/{slug}', [LandingController::class, 'productsByCategory'])->name('katalog.kategori');
 Route::get('/katalog/{slug}/{product}', [LandingController::class, 'productDetail'])->name('katalog.detail');
+Route::post('/katalog/produk/{product}/hitung-dimensi', [LandingController::class, 'calculateDimensions'])->name('katalog.hitung_dimensi');
 
 // Public Portfolio Page
 Route::get('/portofolio', [LandingController::class, 'portfolio'])->name('portofolio');
+
+// API Wilayah Indonesia (Emsifa Proxy, Local Cache & Fallback)
+Route::prefix('api/wilayah')->name('api.wilayah.')->group(function () {
+    Route::get('/provinces', [WilayahController::class, 'getProvinces'])->name('provinces');
+    Route::get('/regencies/{province}', [WilayahController::class, 'getRegencies'])->name('regencies');
+    Route::get('/districts/{regency}', [WilayahController::class, 'getDistricts'])->name('districts');
+    Route::get('/villages/{district}', [WilayahController::class, 'getVillages'])->name('villages');
+    Route::get('/shipping-rate', [WilayahController::class, 'getShippingRate'])->name('shipping_rate');
+});
+
+// Alias for order.snap.token
+Route::get('/order/{order}/snap-token', [MidtransController::class, 'getSnapToken'])->name('order.snap.token');
 
 // Midtrans Payment Notification Webhook (CSRF exempt)
 Route::match(['get', 'post'], '/midtrans/webhook', [MidtransController::class, 'webhook'])->name('midtrans.webhook');
@@ -132,6 +146,8 @@ Route::middleware(['auth:web', 'prevent.back'])->group(function () {
         Route::post('/', [StatusOrderController::class, 'store'])->name('store')->middleware('throttle:checkout');
         Route::get('/search-pelanggan', [StatusOrderController::class, 'searchPelanggan'])->name('search_pelanggan');
         Route::put('/{order}/status', [StatusOrderController::class, 'updateStatus'])->name('update_status');
+        Route::post('/{order}/resi', [StatusOrderController::class, 'saveResi'])->name('save_resi');
+        Route::get('/{order}/midtrans-status', [StatusOrderController::class, 'checkMidtransStatus'])->name('midtrans_status');
     });
 
     // Users Management (Staf & Internal)
@@ -206,6 +222,8 @@ Route::middleware(['auth:customer', 'prevent.back'])->group(function () {
     // Halaman Khusus Pembayaran Online Midtrans (E-Commerce Products Only)
     Route::get('/customer/order/{order}/midtrans', [MidtransController::class, 'showPaymentPage'])->name('customer.order.midtrans');
     Route::post('/customer/order/{order}/midtrans-success', [MidtransController::class, 'paymentSuccessCallback'])->name('customer.order.midtrans.success');
+    Route::post('/customer/order/{order}/midtrans-sync', [MidtransController::class, 'syncCustomerPaymentStatus'])->name('customer.order.midtrans.sync');
+    Route::post('/customer/order/{order}/shipping-address', [MidtransController::class, 'saveShippingAddress'])->name('customer.order.shipping.save');
     Route::post('/customer/order/{order}/cancel', [CustomerController::class, 'cancelOrder'])->name('customer.order.cancel');
     // Existing routes
     Route::post('/customer/order/{order}/send-whatsapp', [PaymentController::class, 'sendWhatsapp'])->name('customer.order.send.whatsapp');

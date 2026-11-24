@@ -81,9 +81,15 @@
                   <td style="padding:10px 16px;font-size:13px;color:#334155;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:600;font-family:'Courier New',monospace;">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
                 </tr>
                 @endforeach
+                @if($order->shipping_cost > 0)
+                <tr>
+                  <td colspan="2" style="padding:10px 16px;font-size:13px;color:#64748b;">Ongkos Kirim</td>
+                  <td style="padding:10px 16px;font-size:13px;color:#334155;text-align:right;font-family:'Courier New',monospace;">Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</td>
+                </tr>
+                @endif
                 <tr>
                   <td colspan="2" style="padding:12px 16px;font-size:14px;font-weight:800;color:#0f172a;">Total</td>
-                  <td style="padding:12px 16px;font-size:16px;font-weight:800;color:#6366f1;text-align:right;font-family:'Courier New',monospace;">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
+                  <td style="padding:12px 16px;font-size:16px;font-weight:800;color:#6366f1;text-align:right;font-family:'Courier New',monospace;">Rp {{ number_format($order->grand_total, 0, ',', '.') }}</td>
                 </tr>
               </table>
             </td>
@@ -95,7 +101,7 @@
                 <tr>
                   <td style="padding:14px 18px;">
                     <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:#94a3b8;font-weight:700;">Total Tagihan</div>
-                    <div style="font-size:22px;font-weight:800;color:#6366f1;font-family:'Courier New',monospace;margin-top:4px;">Rp {{ number_format($order->total, 0, ',', '.') }}</div>
+                    <div style="font-size:22px;font-weight:800;color:#6366f1;font-family:'Courier New',monospace;margin-top:4px;">Rp {{ number_format($order->grand_total, 0, ',', '.') }}</div>
                   </td>
                 </tr>
               </table>

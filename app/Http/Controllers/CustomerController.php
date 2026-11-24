@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\OrderNotifier;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -95,7 +96,10 @@ class CustomerController extends Controller
             return back()->with('error', 'Pesanan yang sudah dibayar atau selesai tidak dapat dibatalkan.');
         }
 
-        OrderService::updateStatus($order, Order::STATUS_CANCELLED);
+        $oldStatus = $order->status_label;
+        $order = OrderService::updateStatus($order, Order::STATUS_CANCELLED);
+
+        OrderNotifier::statusUpdated($order->fresh(), $oldStatus, $order->status_label);
 
         return redirect()->route('customer.dashboard')->with('success', "Pesanan #{$order->id} berhasil dibatalkan.");
     }

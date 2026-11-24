@@ -43,6 +43,89 @@
     background: rgba(255,255,255,0.25);
   }
 
+  /* Submodule Tabs */
+  .submodule-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .submodule-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+  }
+  .submodule-tab.tab-semua {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-main);
+  }
+  .submodule-tab.tab-semua:hover, .submodule-tab.tab-semua.active {
+    background: #334155;
+    color: #fff;
+    border-color: #334155;
+    box-shadow: 0 4px 12px rgba(51,65,85,0.25);
+  }
+  .submodule-tab.tab-manual {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-main);
+  }
+  .submodule-tab.tab-manual:hover, .submodule-tab.tab-manual.active {
+    background: #059669;
+    color: #fff;
+    border-color: #059669;
+    box-shadow: 0 4px 12px rgba(5,150,105,0.25);
+  }
+  .submodule-tab.tab-midtrans {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+    color: var(--text-main);
+  }
+  .submodule-tab.tab-midtrans:hover, .submodule-tab.tab-midtrans.active {
+    background: #4f46e5;
+    color: #fff;
+    border-color: #4f46e5;
+    box-shadow: 0 4px 12px rgba(79,70,229,0.25);
+  }
+  .submodule-tab .tab-badge {
+    background: rgba(0,0,0,0.08);
+    color: inherit;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .submodule-tab.active .tab-badge {
+    background: rgba(255,255,255,0.25);
+  }
+  .badge-payment-method {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .badge-pm-manual {
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+  }
+  .badge-pm-midtrans {
+    background: #eef2ff;
+    color: #4f46e5;
+    border: 1px solid #c7d2fe;
+  }
+
   .order-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
@@ -83,31 +166,67 @@
   </button>
 </div>
 
+<!-- Submodule Tabs (Manual vs Midtrans) -->
+<div class="submodule-tabs">
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['submodule' => 'semua', 'page' => 1])) }}"
+     class="submodule-tab tab-semua {{ (!request('submodule') || request('submodule') === 'semua') ? 'active' : '' }}">
+    <i class="bi bi-collection-fill"></i>
+    <span>Semua Submodul</span>
+    <span class="tab-badge">{{ $submoduleCounts['semua'] ?? 0 }}</span>
+  </a>
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['submodule' => 'manual', 'page' => 1])) }}"
+     class="submodule-tab tab-manual {{ request('submodule') === 'manual' ? 'active' : '' }}">
+    <i class="bi bi-cash-stack"></i>
+    <span>Submodul Manual (WA & Nota)</span>
+    <span class="tab-badge">{{ $submoduleCounts['manual'] ?? 0 }}</span>
+  </a>
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['submodule' => 'midtrans', 'page' => 1])) }}"
+     class="submodule-tab tab-midtrans {{ request('submodule') === 'midtrans' ? 'active' : '' }}">
+    <i class="bi bi-wallet2"></i>
+    <span>Submodul Midtrans (E-Commerce)</span>
+    <span class="tab-badge">{{ $submoduleCounts['midtrans'] ?? 0 }}</span>
+  </a>
+</div>
+
 <!-- Status Tabs Filter -->
 <div class="status-tabs">
-  <a href="{{ route('status_order.index', ['status' => 'semua']) }}" class="status-tab {{ !request('status') || request('status') === 'semua' ? 'active' : '' }}">
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['status' => 'semua', 'page' => 1])) }}" class="status-tab {{ !request('status') || request('status') === 'semua' ? 'active' : '' }}">
     <i class="bi bi-grid-fill"></i>
     <span>Semua</span>
     <span class="tab-badge">{{ $statusCounts['semua'] }}</span>
   </a>
-  <a href="{{ route('status_order.index', ['status' => 'order']) }}" class="status-tab {{ request('status') === 'order' ? 'active' : '' }}">
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['status' => 'order', 'page' => 1])) }}" class="status-tab {{ request('status') === 'order' ? 'active' : '' }}">
     <i class="bi bi-hourglass"></i>
     <span>Order Baru</span>
     <span class="tab-badge">{{ $statusCounts['order'] }}</span>
   </a>
-  <a href="{{ route('status_order.index', ['status' => 'on_progress']) }}" class="status-tab {{ request('status') === 'on_progress' ? 'active' : '' }}">
+  @if(request('submodule') !== 'midtrans')
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['status' => 'on_progress', 'page' => 1])) }}" class="status-tab {{ request('status') === 'on_progress' ? 'active' : '' }}">
     <i class="bi bi-gear-wide-connected"></i>
-    <span>On Progress</span>
+    <span>Dikerjakan</span>
     <span class="tab-badge">{{ $statusCounts['on_progress'] }}</span>
   </a>
-  <a href="{{ route('status_order.index', ['status' => 'selesai']) }}" class="status-tab {{ request('status') === 'selesai' ? 'active' : '' }}">
+  @endif
+  @if(request('submodule') === 'midtrans')
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['status' => 'dikemas', 'page' => 1])) }}" class="status-tab {{ request('status') === 'dikemas' ? 'active' : '' }}">
+    <i class="bi bi-box-seam"></i>
+    <span>Perlu Dikemas</span>
+    <span class="tab-badge">{{ $statusCounts['dikemas'] ?? 0 }}</span>
+  </a>
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['status' => 'dikirim', 'page' => 1])) }}" class="status-tab {{ request('status') === 'dikirim' ? 'active' : '' }}">
+    <i class="bi bi-truck"></i>
+    <span>Dikirim</span>
+    <span class="tab-badge">{{ $statusCounts['dikirim'] ?? 0 }}</span>
+  </a>
+  @endif
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['status' => 'selesai', 'page' => 1])) }}" class="status-tab {{ request('status') === 'selesai' ? 'active' : '' }}">
     <i class="bi bi-check2-all"></i>
     <span>Selesai</span>
     <span class="tab-badge">{{ $statusCounts['selesai'] }}</span>
   </a>
-  <a href="{{ route('status_order.index', ['status' => 'cancelled']) }}" class="status-tab {{ request('status') === 'cancelled' ? 'active' : '' }}">
+  <a href="{{ route('status_order.index', array_merge(request()->query(), ['status' => 'cancelled', 'page' => 1])) }}" class="status-tab {{ request('status') === 'cancelled' ? 'active' : '' }}">
     <i class="bi bi-x-octagon"></i>
-    <span>Cancelled</span>
+    <span>Dibatalkan</span>
     <span class="tab-badge">{{ $statusCounts['cancelled'] }}</span>
   </a>
 </div>
@@ -115,13 +234,16 @@
 <!-- Search Bar -->
 <div class="card" style="padding:16px; margin-bottom:24px;">
   <form method="GET" action="{{ route('status_order.index') }}" style="display:flex; gap:12px; align-items:center;">
+    @if(request('submodule'))
+      <input type="hidden" name="submodule" value="{{ request('submodule') }}">
+    @endif
     @if(request('status'))
       <input type="hidden" name="status" value="{{ request('status') }}">
     @endif
     <input type="text" name="search" class="form-control" placeholder="Cari nama pelanggan, nomor HP, atau ID Order..." value="{{ request('search') }}" style="flex:1;">
     <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Cari</button>
     @if(request('search'))
-      <a href="{{ route('status_order.index', ['status' => request('status')]) }}" class="btn btn-secondary"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
+      <a href="{{ route('status_order.index', array_filter(['submodule' => request('submodule'), 'status' => request('status')])) }}" class="btn btn-secondary"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
     @endif
   </form>
 </div>
@@ -144,10 +266,17 @@
         @forelse($orders as $ord)
           <tr>
             <td>
-              <div style="font-weight:800; font-size:15px; color:var(--text-main);">
-                Order #{{ $ord->id }}
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-weight:800; font-size:15px; color:var(--text-main);">
+                  Order #{{ $ord->id }}
+                </span>
+                @if($ord->payment_method === 'midtrans')
+                  <span class="badge-payment-method badge-pm-midtrans"><i class="bi bi-wallet2"></i> Midtrans</span>
+                @else
+                  <span class="badge-payment-method badge-pm-manual"><i class="bi bi-cash-stack"></i> Manual</span>
+                @endif
               </div>
-              <div style="font-size:13px; font-weight:600; color:var(--primary); margin-top:2px;">
+              <div style="font-size:13px; font-weight:600; color:var(--primary); margin-top:3px;">
                 <i class="bi bi-person-fill" style="font-size:12px;"></i> {{ $ord->nama_pelanggan }}
               </div>
               @if($ord->no_hp)
@@ -162,6 +291,13 @@
             <td>
               @if($ord->kategori)
                 <span class="badge badge-purple" style="margin-bottom:4px;"><i class="bi bi-tag-fill" style="font-size:10px; margin-right:3px;"></i>{{ $ord->kategori }}</span>
+              @endif
+              @if($ord->shipping_province)
+                <div style="margin-bottom:4px;">
+                  <span style="font-size:11px; font-weight:700; color:#047857; background:#d1fae5; border:1px solid #86efac; border-radius:6px; padding:2px 6px; display:inline-flex; align-items:center; gap:3px;">
+                    <i class="bi bi-truck"></i> Emsifa: {{ $ord->shipping_district }}, {{ $ord->shipping_regency }}
+                  </span>
+                </div>
               @endif
               <div style="font-size:12px; color:var(--text-muted); max-width:240px; line-height:1.4;">
                 <i class="bi bi-geo-alt" style="font-size:11px;"></i> {{ $ord->alamat ?: '-' }}
@@ -198,17 +334,32 @@
               <form method="POST" action="{{ route('status_order.update_status', $ord->id) }}">
                 @csrf
                 @method('PUT')
-                <select name="status" class="status-select" onchange="this.form.submit()" style="
-                  @if($ord->status === 'selesai') background:#d1fae5; color:#065f46; border-color:#a7f3d0;
-                  @elseif($ord->status === 'on_progress') background:#dbeafe; color:#1e40af; border-color:#bfdbfe;
-                  @elseif($ord->status === 'cancelled') background:#fee2e2; color:#991b1b; border-color:#fecaca;
-                  @else background:#fef3c7; color:#92400e; border-color:#fde68a;
+                @php
+                  // Warna select berdasarkan status
+                  $selStyle = match($ord->status) {
+                    'selesai'    => 'background:#d1fae5; color:#065f46; border-color:#a7f3d0;',
+                    'on_progress'=> 'background:#dbeafe; color:#1e40af; border-color:#bfdbfe;',
+                    'dikemas'    => 'background:#ede9fe; color:#4c1d95; border-color:#c4b5fd;',
+                    'dikirim'    => 'background:#e0f2fe; color:#075985; border-color:#7dd3fc;',
+                    'cancelled'  => 'background:#fee2e2; color:#991b1b; border-color:#fecaca;',
+                    default      => 'background:#fef3c7; color:#92400e; border-color:#fde68a;',
+                  };
+                @endphp
+                <select name="status" class="status-select" onchange="this.form.submit()" style="{{ $selStyle }}">
+                  @if($ord->payment_method === 'midtrans')
+                    {{-- Status e-commerce khusus Midtrans --}}
+                    <option value="order"    {{ $ord->status === 'order'    ? 'selected' : '' }}>Menunggu Pembayaran</option>
+                    <option value="dikemas"  {{ $ord->status === 'dikemas'  ? 'selected' : '' }}>Perlu Dikemas</option>
+                    <option value="dikirim"  {{ $ord->status === 'dikirim'  ? 'selected' : '' }}>Sedang Dikirim</option>
+                    <option value="selesai"  {{ $ord->status === 'selesai'  ? 'selected' : '' }}>Selesai</option>
+                    <option value="cancelled"{{ $ord->status === 'cancelled'? 'selected' : '' }}>Dibatalkan</option>
+                  @else
+                    {{-- Status order manual / WA & Nota --}}
+                    <option value="order"       {{ $ord->status === 'order'       ? 'selected' : '' }}>Order (Baru)</option>
+                    <option value="on_progress" {{ $ord->status === 'on_progress' ? 'selected' : '' }}>Sedang Dikerjakan</option>
+                    <option value="selesai"     {{ $ord->status === 'selesai'     ? 'selected' : '' }}>Selesai</option>
+                    <option value="cancelled"   {{ $ord->status === 'cancelled'   ? 'selected' : '' }}>Dibatalkan</option>
                   @endif
-                ">
-                  <option value="order" {{ $ord->status === 'order' ? 'selected' : '' }}>Order (Baru)</option>
-                  <option value="on_progress" {{ $ord->status === 'on_progress' ? 'selected' : '' }}>On Progress</option>
-                  <option value="selesai" {{ $ord->status === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                  <option value="cancelled" {{ $ord->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                 </select>
               </form>
             </td>

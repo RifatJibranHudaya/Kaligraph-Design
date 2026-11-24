@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Services\ActivityLogService;
 use App\Services\CartService;
 use App\Services\MidtransService;
+use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -130,6 +131,13 @@ class CartController extends Controller
                 $order->id
             );
 
+            OrderNotifier::orderCreated($order, 'Checkout Online');
+
+            if ($order->isEcommerce()) {
+                return redirect()->route('customer.order.midtrans', $order->id)
+                    ->with('success', "Pesanan #{$order->id} berhasil dibuat! Silakan selesaikan pembayaran online via Midtrans.");
+            }
+
             return redirect()->route('customer.order.detail', $order->id)
                 ->with('success', "Pesanan #{$order->id} berhasil dibuat! Total: Rp " . number_format($order->total, 0, ',', '.'));
 
@@ -180,8 +188,9 @@ class CartController extends Controller
                 if ($p->stock < $quantity) {
                     throw new \Exception("Stok tidak mencukupi (tersedia: {$p->stock}).");
                 }
-                // NOTE: Stock is NOT decremented here to prevent depletion if customer cancels/exits before paying.
-                // Stock is deducted atomically upon successful Midtrans payment confirmation.
+                // Atomically decrement stock when order is placed.
+                // If customer cancels order, stock is automatically returned via StockService::returnStock.
+                $p->decrement('stock', $quantity);
 
                 $newOrder = Order::create([
                     'user_id'         => $user->id,
@@ -190,7 +199,8 @@ class CartController extends Controller
                     'total'           => $serverTotal,
                     'status'          => Order::STATUS_ORDER,
                     'payment_status'  => 'pending',
-                    'stock_deducted'  => false,
+                    'payment_method'  => 'midtrans',
+                    'stock_deducted'  => true,
                     'nama_pelanggan'  => $user->username,
                     'no_hp'           => $user->phone ?? '',
                     'alamat'          => '',
@@ -215,6 +225,8 @@ class CartController extends Controller
                 "Instant Buy Order #{$order->id} for {$product->nama} (x{$quantity}) - Rp " . number_format($serverTotal, 0, ',', '.'),
                 $order->id
             );
+
+            OrderNotifier::orderCreated($order, 'Beli Langsung');
 
             // Generate Snap Token
             $midtransService = new MidtransService();

@@ -166,18 +166,70 @@
         </div>
       </div>
 
+      <!-- Rentang Harga & Mode Tampilan Harga -->
+      <div class="form-group" id="pricingModeGroup">
+        <label class="form-label" style="font-weight:700;">Mode Tampilan Harga & Kalkulator P × L</label>
+        <select name="price_mode" id="create_price_mode" class="form-control" onchange="togglePricingMode(this.value)">
+          <option value="range_only" {{ old('price_mode') == 'range_only' ? 'selected' : '' }}>Kisaran Harga Saja (Rp Min – Rp Max)</option>
+          <option value="calculator_only" {{ old('price_mode') == 'calculator_only' ? 'selected' : '' }}>Kalkulator Dimensi Saja (P × L Meter)</option>
+          <option value="both" {{ old('price_mode') == 'both' ? 'selected' : '' }}>Keduanya (Kalkulator P × L + Range Harga)</option>
+        </select>
+      </div>
+
+      <!-- Field Khusus Kalkulator Dimensi -->
+      <div id="calculatorFields" style="background:#f0fdf4; border:1px dashed #86efac; border-radius:12px; padding:12px 14px; margin-bottom:16px; display:none;">
+        <div class="grid grid-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Tarif per m² (Rp) *</label>
+            <input type="text" name="price_per_m2" id="create_price_per_m2" class="form-control rupiah-mask" placeholder="cth. 250.000" value="{{ old('price_per_m2') }}">
+            <small style="color:var(--text-muted); font-size:10.5px;">Biaya dasar per meter persegi</small>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Luas Minimum Hitungan (m²)</label>
+            <input type="text" name="min_area_m2" id="create_min_area_m2" class="form-control" placeholder="1.0" value="{{ old('min_area_m2', '1.0') }}">
+            <small style="color:var(--text-muted); font-size:10.5px;">Mendukung koma (misal: 0,5 atau 1)</small>
+          </div>
+        </div>
+      </div>
+
       <!-- Rentang Harga -->
-      <div class="grid grid-2">
+      <div class="grid grid-2" id="groupPriceRange">
         <div class="form-group">
           <label class="form-label" id="labelHargaMin">Harga Jual / Mulai Dari (Rp) *</label>
-          <input type="number" name="harga_min" class="form-control" placeholder="cth. 350000" min="0" value="{{ old('harga_min') }}" required>
+          <input type="text" name="harga_min" id="create_harga_min" class="form-control rupiah-mask" placeholder="cth. 350.000" value="{{ old('harga_min') }}" required>
         </div>
         <div class="form-group" id="groupHargaMax">
           <label class="form-label">Harga Maksimum (Rp, Opsional)</label>
-          <input type="number" name="harga_max" class="form-control" placeholder="cth. 750000" min="0" value="{{ old('harga_max') }}">
+          <input type="text" name="harga_max" id="create_harga_max" class="form-control rupiah-mask" placeholder="cth. 750.000" value="{{ old('harga_max') }}">
           <small style="color:var(--text-muted); font-size:10.5px;">Khusus estimasi harga kustom</small>
         </div>
       </div>
+
+      <!-- Spesifikasi Fisik & Pengiriman (Opsional) -->
+      <details id="boxSpecsShipping" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:16px;">
+        <summary style="font-weight:700; cursor:pointer; color:var(--text-main); font-size:12.5px; user-select:none; display:flex; justify-content:space-between; align-items:center;">
+          <span>📦 Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
+          <span style="font-size:11px; font-weight:normal; color:var(--text-muted);">(Klik untuk buka/tutup)</span>
+        </summary>
+        <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" style="font-size:11px;">Berat (Gram)</label>
+            <input type="text" name="berat_gram" class="form-control rupiah-mask" placeholder="cth. 1.500" value="{{ old('berat_gram') }}">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" style="font-size:11px;">P (cm)</label>
+            <input type="number" name="panjang_cm" class="form-control" placeholder="100" min="0" value="{{ old('panjang_cm') }}">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" style="font-size:11px;">L (cm)</label>
+            <input type="number" name="lebar_cm" class="form-control" placeholder="50" min="0" value="{{ old('lebar_cm') }}">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" style="font-size:11px;">T (cm)</label>
+            <input type="number" name="tinggi_cm" class="form-control" placeholder="10" min="0" value="{{ old('tinggi_cm') }}">
+          </div>
+        </div>
+      </details>
 
       <div class="form-group">
         <label class="form-label">Deskripsi & Spesifikasi Produk</label>
@@ -196,14 +248,27 @@
 
   <!-- Daftar Produk -->
   <div class="card">
-    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 class="card-title">Daftar Produk ({{ $products->count() }})</h3>
+    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <h3 class="card-title">Daftar Produk ({{ $products->total() }})</h3>
       @if($currentTab === 'ecommerce')
         <span class="badge badge-purple" style="font-size:12px;">Sub-Modul: E-Commerce</span>
       @elseif($currentTab === 'custom_wa')
         <span class="badge badge-success" style="font-size:12px;">Sub-Modul: Pesanan Kustom</span>
       @endif
     </div>
+
+    <!-- Search Box -->
+    <form method="GET" action="{{ route('produk.index') }}" style="display:flex; gap:10px; margin-bottom:16px;">
+      @if(request('tab'))
+        <input type="hidden" name="tab" value="{{ request('tab') }}">
+      @endif
+      <input type="text" name="search" class="form-control" placeholder="Cari nama produk, SKU, atau deskripsi..." value="{{ request('search') }}" style="flex:1;">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Cari</button>
+      @if(request('search'))
+        <a href="{{ route('produk.index', request('tab') ? ['tab' => request('tab')] : []) }}" class="btn btn-secondary">Reset</a>
+      @endif
+    </form>
+
     <div class="table-responsive">
       <table class="table" id="produkTable">
         <thead>
@@ -282,7 +347,7 @@
               </td>
               <td>
                 <div style="display:flex; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditProductModal({{ $p->id }}, '{{ addslashes($p->nama) }}', '{{ $p->tipe_produk ?? 'custom_wa' }}', '{{ $p->sku ?? '' }}', {{ $p->stock ?? 0 }}, '{{ $p->category_id ?? '' }}', {{ $p->harga_min ?: $p->harga_default }}, {{ $p->harga_max ?: 'null' }}, '{{ addslashes($p->deskripsi ?? '') }}', '{{ $p->foto_url ?? '' }}')" title="Edit Produk">
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditModalById({{ $p->id }})" title="Edit Produk">
                     ✏️
                   </button>
                   <form method="POST" action="{{ route('produk.destroy', $p->id) }}" onsubmit="return confirm('Hapus produk {{ $p->nama }}?')">
@@ -302,6 +367,16 @@
           @endforelse
         </tbody>
       </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div style="font-size:13px; color:var(--text-muted);">
+        Menampilkan {{ $products->firstItem() ?? 0 }} - {{ $products->lastItem() ?? 0 }} dari {{ $products->total() }} produk
+      </div>
+      <div>
+        {{ $products->withQueryString()->links() }}
+      </div>
     </div>
   </div>
 </div>
@@ -366,16 +441,67 @@
           </div>
         </div>
 
-        <div class="grid grid-2">
+        <!-- Mode Tampilan Harga di Modal -->
+        <div class="form-group" id="editPricingModeGroup">
+          <label class="form-label" style="font-weight:700;">Mode Tampilan Harga & Kalkulator P × L</label>
+          <select name="price_mode" id="edit_price_mode" class="form-control" onchange="toggleEditPricingMode(this.value)">
+            <option value="range_only">Kisaran Harga Saja (Rp Min – Rp Max)</option>
+            <option value="calculator_only">Kalkulator Dimensi Saja (P × L Meter)</option>
+            <option value="both">Keduanya (Kalkulator P × L + Range Harga)</option>
+          </select>
+        </div>
+
+        <!-- Field Khusus Kalkulator Dimensi di Modal -->
+        <div id="editCalculatorFields" style="background:#f0fdf4; border:1px dashed #86efac; border-radius:12px; padding:12px 14px; margin-bottom:16px; display:none;">
+          <div class="grid grid-2">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Tarif per m² (Rp) *</label>
+              <input type="text" name="price_per_m2" id="edit_price_per_m2" class="form-control rupiah-mask" placeholder="cth. 250.000">
+              <small style="color:var(--text-muted); font-size:10.5px;">Biaya dasar per meter persegi</small>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Luas Minimum (m²)</label>
+              <input type="text" name="min_area_m2" id="edit_min_area_m2" class="form-control" placeholder="1.0">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" id="editGroupPriceRange">
           <div class="form-group">
             <label class="form-label" id="editLabelHargaMin">Harga Jual / Mulai Dari (Rp) *</label>
-            <input type="number" name="harga_min" id="edit_harga_min" class="form-control" min="0" required>
+            <input type="text" name="harga_min" id="edit_harga_min" class="form-control rupiah-mask" required>
           </div>
           <div class="form-group" id="editGroupHargaMax">
             <label class="form-label">Harga Maksimum (Rp)</label>
-            <input type="number" name="harga_max" id="edit_harga_max" class="form-control" min="0">
+            <input type="text" name="harga_max" id="edit_harga_max" class="form-control rupiah-mask">
           </div>
         </div>
+
+        <!-- Spesifikasi Fisik & Pengiriman Edit (Opsional) -->
+        <details id="editBoxSpecsShipping" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:16px;">
+          <summary style="font-weight:700; cursor:pointer; color:var(--text-main); font-size:12.5px; user-select:none; display:flex; justify-content:space-between; align-items:center;">
+            <span>📦 Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
+            <span style="font-size:11px; font-weight:normal; color:var(--text-muted);">(Klik untuk buka/tutup)</span>
+          </summary>
+          <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:11px;">Berat (Gram)</label>
+              <input type="text" name="berat_gram" id="edit_berat_gram" class="form-control rupiah-mask" placeholder="cth. 1.500">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:11px;">P (cm)</label>
+              <input type="number" name="panjang_cm" id="edit_panjang_cm" class="form-control" placeholder="100" min="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:11px;">L (cm)</label>
+              <input type="number" name="lebar_cm" id="edit_lebar_cm" class="form-control" placeholder="50" min="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:11px;">T (cm)</label>
+              <input type="number" name="tinggi_cm" id="edit_tinggi_cm" class="form-control" placeholder="10" min="0">
+            </div>
+          </div>
+        </details>
 
         <div class="form-group">
           <label class="form-label">Deskripsi & Spesifikasi</label>
@@ -421,15 +547,81 @@
 
 @section('scripts')
 <script>
-$(document).ready(function() {
-  $('#produkTable').DataTable({
-    order: [[1, 'asc']],
-    pageLength: 10,
-    columnDefs: [
-      { orderable: false, targets: [0, 3, 4] }
-    ]
-  });
+// Master data map for instant & safe modal access
+const productsMap = @json($products->keyBy('id'));
+
+function formatRupiahString(val) {
+  if (val === null || val === undefined || val === '') return '';
+  const num = val.toString().replace(/\D/g, '');
+  if (!num) return '';
+  return num.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+// Global live input event for Rupiah mask on all fields
+document.addEventListener('input', function(e) {
+  if (e.target && e.target.classList.contains('rupiah-mask')) {
+    const raw = e.target.value.replace(/\D/g, '');
+    e.target.value = raw ? formatRupiahString(raw) : '';
+  }
 });
+
+// Format initial values with dots
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.rupiah-mask').forEach(function(input) {
+    if (input.value) {
+      input.value = formatRupiahString(input.value);
+    }
+  });
+
+  const createMode = document.getElementById('create_price_mode');
+  if (createMode) {
+    togglePricingMode(createMode.value);
+  }
+});
+
+function togglePricingMode(mode) {
+  const calcBox = document.getElementById('calculatorFields');
+  const maxBox = document.getElementById('groupHargaMax');
+  const labelMin = document.getElementById('labelHargaMin');
+
+  if (!calcBox) return;
+
+  if (mode === 'calculator_only') {
+    calcBox.style.display = 'block';
+    if (maxBox) maxBox.style.display = 'none';
+    if (labelMin) labelMin.innerText = 'Tarif Dasar / Acuan (Rp) *';
+  } else if (mode === 'both') {
+    calcBox.style.display = 'block';
+    if (maxBox) maxBox.style.display = 'block';
+    if (labelMin) labelMin.innerText = 'Harga Minimum / Mulai Dari (Rp) *';
+  } else {
+    calcBox.style.display = 'none';
+    if (maxBox) maxBox.style.display = 'block';
+    if (labelMin) labelMin.innerText = 'Harga Minimum / Mulai Dari (Rp) *';
+  }
+}
+
+function toggleEditPricingMode(mode) {
+  const calcBox = document.getElementById('editCalculatorFields');
+  const maxBox = document.getElementById('editGroupHargaMax');
+  const labelMin = document.getElementById('editLabelHargaMin');
+
+  if (!calcBox) return;
+
+  if (mode === 'calculator_only') {
+    calcBox.style.display = 'block';
+    if (maxBox) maxBox.style.display = 'none';
+    if (labelMin) labelMin.innerText = 'Tarif Dasar / Acuan (Rp) *';
+  } else if (mode === 'both') {
+    calcBox.style.display = 'block';
+    if (maxBox) maxBox.style.display = 'block';
+    if (labelMin) labelMin.innerText = 'Harga Minimum / Mulai Dari (Rp) *';
+  } else {
+    calcBox.style.display = 'none';
+    if (maxBox) maxBox.style.display = 'block';
+    if (labelMin) labelMin.innerText = 'Harga Minimum / Mulai Dari (Rp) *';
+  }
+}
 
 function selectProductType(type) {
   const isEc = (type === 'ecommerce');
@@ -440,15 +632,43 @@ function selectProductType(type) {
   document.getElementById('radioLabelEc').classList.toggle('selected', isEc);
 
   document.getElementById('ecommerceFields').style.display = isEc ? 'block' : 'none';
-  document.getElementById('groupHargaMax').style.display = isEc ? 'none' : 'block';
-  document.getElementById('labelHargaMin').innerText = isEc ? 'Harga Jual Satuan (Rp) *' : 'Harga Minimum / Mulai Dari (Rp) *';
+  const pricingModeGroup = document.getElementById('pricingModeGroup');
+  if (pricingModeGroup) pricingModeGroup.style.display = isEc ? 'none' : 'block';
+
+  const boxSpecs = document.getElementById('boxSpecsShipping');
+  if (boxSpecs) {
+    boxSpecs.open = isEc; // Buka otomatis untuk e-commerce, tutup untuk kustom
+  }
+
+  if (isEc) {
+    document.getElementById('calculatorFields').style.display = 'none';
+    document.getElementById('groupHargaMax').style.display = 'none';
+    document.getElementById('labelHargaMin').innerText = 'Harga Jual Satuan (Rp) *';
+  } else {
+    const pm = document.getElementById('create_price_mode');
+    togglePricingMode(pm ? pm.value : 'range_only');
+  }
 }
 
 function toggleEditEcommerceFields(type) {
   const isEc = (type === 'ecommerce');
   document.getElementById('editEcommerceBox').style.display = isEc ? 'block' : 'none';
-  document.getElementById('editGroupHargaMax').style.display = isEc ? 'none' : 'block';
-  document.getElementById('editLabelHargaMin').innerText = isEc ? 'Harga Jual Satuan (Rp) *' : 'Harga Minimum / Mulai Dari (Rp) *';
+  const pricingGroup = document.getElementById('editPricingModeGroup');
+  if (pricingGroup) pricingGroup.style.display = isEc ? 'none' : 'block';
+
+  const editSpecs = document.getElementById('editBoxSpecsShipping');
+  if (editSpecs && isEc) {
+    editSpecs.open = true;
+  }
+
+  if (isEc) {
+    document.getElementById('editCalculatorFields').style.display = 'none';
+    document.getElementById('editGroupHargaMax').style.display = 'none';
+    document.getElementById('editLabelHargaMin').innerText = 'Harga Jual Satuan (Rp) *';
+  } else {
+    const pm = document.getElementById('edit_price_mode');
+    toggleEditPricingMode(pm ? pm.value : 'range_only');
+  }
 }
 
 function previewImage(input, targetImgId) {
@@ -467,22 +687,44 @@ function previewImage(input, targetImgId) {
   }
 }
 
-function openEditProductModal(id, nama, tipeProduk, sku, stock, categoryId, hargaMin, hargaMax, deskripsi, fotoUrl) {
-  document.getElementById('editProductForm').action = "{{ url('produk') }}/" + id;
-  document.getElementById('edit_nama').value = nama;
-  document.getElementById('edit_tipe_produk').value = tipeProduk || 'custom_wa';
-  document.getElementById('edit_sku').value = sku || '';
-  document.getElementById('edit_stock').value = stock || 0;
-  document.getElementById('edit_category_id').value = categoryId || '';
-  document.getElementById('edit_harga_min').value = hargaMin;
-  document.getElementById('edit_harga_max').value = (hargaMax && hargaMax !== 'null') ? hargaMax : '';
-  document.getElementById('edit_deskripsi').value = deskripsi;
+function openEditModalById(id) {
+  const p = productsMap[id];
+  if (!p) {
+    console.error('Produk tidak ditemukan:', id);
+    alert('Data produk #' + id + ' tidak ditemukan.');
+    return;
+  }
+  openEditProductModal(p);
+}
 
-  toggleEditEcommerceFields(tipeProduk || 'custom_wa');
+function openEditProductModal(p) {
+  document.getElementById('editProductForm').action = "{{ url('produk') }}/" + p.id;
+  document.getElementById('edit_nama').value = p.nama || '';
+  document.getElementById('edit_tipe_produk').value = p.tipe_produk || 'custom_wa';
+  document.getElementById('edit_price_mode').value = p.price_mode || 'range_only';
+  document.getElementById('edit_sku').value = p.sku || '';
+  document.getElementById('edit_stock').value = p.stock || 0;
+  document.getElementById('edit_category_id').value = p.category_id || '';
+  document.getElementById('edit_harga_min').value = formatRupiahString(p.harga_min || p.harga_default || 0);
+  document.getElementById('edit_harga_max').value = (p.harga_max && p.harga_max > 0) ? formatRupiahString(p.harga_max) : '';
+  document.getElementById('edit_price_per_m2').value = p.price_per_m2 ? formatRupiahString(p.price_per_m2) : '';
+  document.getElementById('edit_min_area_m2').value = p.min_area_m2 || '1.0';
+  document.getElementById('edit_berat_gram').value = (p.berat_gram && p.berat_gram > 0) ? formatRupiahString(p.berat_gram) : '';
+  document.getElementById('edit_panjang_cm').value = p.panjang_cm || '';
+  document.getElementById('edit_lebar_cm').value = p.lebar_cm || '';
+  document.getElementById('edit_tinggi_cm').value = p.tinggi_cm || '';
+  document.getElementById('edit_deskripsi').value = p.deskripsi || '';
+
+  const editSpecs = document.getElementById('editBoxSpecsShipping');
+  if (editSpecs) {
+    editSpecs.open = Boolean((p.berat_gram && p.berat_gram > 0) || p.panjang_cm || p.lebar_cm || p.tinggi_cm || p.tipe_produk === 'ecommerce');
+  }
+
+  toggleEditEcommerceFields(p.tipe_produk || 'custom_wa');
 
   const editImg = document.getElementById('edit_previewImg');
-  if (fotoUrl) {
-    editImg.src = fotoUrl;
+  if (p.foto_url) {
+    editImg.src = p.foto_url;
     editImg.style.display = 'block';
   } else {
     editImg.style.display = 'none';

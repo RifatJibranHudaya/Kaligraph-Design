@@ -41,6 +41,18 @@ class ForgotPasswordController extends Controller
             return back()->withErrors(['email' => 'Email tersebut tidak terdaftar di sistem kami.'])->withInput();
         }
 
+        // Cooldown check (60 seconds between OTP requests)
+        $recentOtp = DB::table('password_otp_codes')
+            ->where('email', $email)
+            ->where('created_at', '>=', Carbon::now()->subSeconds(60))
+            ->latest('id')
+            ->first();
+
+        if ($recentOtp) {
+            $secondsLeft = max(1, 60 - Carbon::parse($recentOtp->created_at)->diffInSeconds(Carbon::now()));
+            return back()->withErrors(['email' => "Silakan tunggu {$secondsLeft} detik sebelum meminta kode OTP kembali."])->withInput();
+        }
+
         // Generate 6 digit numeric OTP
         $otp = (string) random_int(100000, 999999);
 
@@ -151,6 +163,18 @@ class ForgotPasswordController extends Controller
         $email = session('otp_email');
         if (!$email) {
             return redirect()->route('password.request')->withErrors(['email' => 'Sesi telah berakhir, silakan masukkan email kembali.']);
+        }
+
+        // Cooldown check (60 seconds between OTP requests)
+        $recentOtp = DB::table('password_otp_codes')
+            ->where('email', $email)
+            ->where('created_at', '>=', Carbon::now()->subSeconds(60))
+            ->latest('id')
+            ->first();
+
+        if ($recentOtp) {
+            $secondsLeft = max(1, 60 - Carbon::parse($recentOtp->created_at)->diffInSeconds(Carbon::now()));
+            return back()->withErrors(['otp_code' => "Silakan tunggu {$secondsLeft} detik sebelum mengirim ulang kode OTP."]);
         }
 
         $otp = (string) random_int(100000, 999999);

@@ -176,6 +176,53 @@ Akses aplikasi melalui browser di: `http://localhost:8000`
 
 ---
 
+## 🔔 Notifikasi Bot Telegram
+
+Setiap order masuk dan perubahan status dapat dikirim otomatis ke Telegram:
+
+- Order baru dari checkout pelanggan, beli langsung, atau input admin
+- Perubahan status pengerjaan / pengiriman
+- Pembayaran masuk (Midtrans maupun manual)
+- Bukti transfer diunggah & diverifikasi
+- Order dibatalkan otomatis karena kedaluwarsa
+
+### Cara mengisi token
+
+1. Buat bot baru via **@BotFather** di Telegram, salin **bot token**.
+2. Kirim pesan apa saja ke bot tersebut, lalu buka:
+   `https://api.telegram.org/bot<TOKEN>/getUpdates`
+   Ambil nilai `chat.id` (untuk grup, nilainya negatif).
+3. Isi `.env`:
+   ```env
+   TELEGRAM_BOT_TOKEN=123456:ABC...
+   TELEGRAM_CHAT_ID=123456789
+   ```
+4. Bersihkan cache config dan uji:
+   ```bash
+   php artisan config:clear
+   php artisan telegram:test
+   ```
+
+### Pembatalan order otomatis
+
+Order Midtrans yang belum dibayar akan dibatalkan dan stoknya dikembalikan setelah
+`ORDER_PAYMENT_TTL_MINUTES` (default 120 menit). Jalankan scheduler di server:
+
+```bash
+# Linux cron (setiap menit)
+* * * * * cd /path/ke/project && php artisan schedule:run >> /dev/null 2>&1
+```
+
+```powershell
+# Windows Task Scheduler: buat task per menit
+php artisan schedule:run
+```
+
+Perintah manual: `php artisan orders:expire-unpaid --minutes=120`
+(tambahkan `--dry-run` untuk melihat daftar tanpa mengubah data).
+
+---
+
 ## 🔑 Kredensial Akun Default
 
 | Peran (Role) | Username | Email | Password | Hak Akses Utama |
@@ -238,13 +285,21 @@ Akses aplikasi melalui browser di: `http://localhost:8000`
 
 ## 🧪 Pengujian Otomatis (Automated Testing)
 
-Aplikasi dilengkapi test suite komprehensif yang memvalidasi seluruh rute publik, katalog, portofolio, autentikasi pelanggan/staf, CRUD admin, pembaruan status order, cetak nota pembayaran, dan sistem hak akses role:
+Aplikasi dilengkapi test suite komprehensif yang memvalidasi seluruh rute publik, katalog, portofolio, autentikasi pelanggan/staf, CRUD admin, pembaruan status order, cetak nota pembayaran, sistem hak akses role, checkout, webhook Midtrans, dan notifikasi Telegram.
+
+Tes memakai database terpisah `kaligraph_testing` (lihat `phpunit.xml`) agar data development aman. Buat sekali:
+
+```bash
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS kaligraph_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+Lalu jalankan:
 
 ```bash
 php artisan test
 ```
 
-Hasil pengujian otomatis: **21 passed (58 assertions)** tanpa kendala.
+Hasil pengujian otomatis: **41 passed (188 assertions)** tanpa kendala.
 
 ---
 

@@ -49,6 +49,7 @@ class StockService
      */
     public static function returnStock(\App\Models\Order $order): void
     {
+        $order->loadMissing('items');
         foreach ($order->items as $item) {
             if ($item->product_id) {
                 $product = Product::lockForUpdate()->find($item->product_id);

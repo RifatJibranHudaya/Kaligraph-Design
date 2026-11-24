@@ -1127,7 +1127,7 @@
       @endif
 
       @if(auth()->user()->hasPermission('akses'))
-      <!-- Sub-Modul Kelola Akses -->
+      <!-- Sub-Modul Kelola Akses (Hanya Admin & Staf) -->
       <div class="menu-group {{ request()->routeIs('akses.*') ? 'active open' : '' }}">
         <div class="menu-group-header" onclick="toggleSubmenu(this)">
           <div class="menu-group-left">
@@ -1142,11 +1142,8 @@
               <i class="bi bi-key-fill"></i> Admin & Staf
             </a>
           </li>
-          <li class="submenu-item">
-            <a href="{{ route('akses.pelanggan') }}" class="submenu-link {{ request()->routeIs('akses.pelanggan*') ? 'active' : '' }}">
-              <i class="bi bi-person-lock"></i> Pelanggan
-            </a>
-          </li>
+          {{-- Menu "Pelanggan" di Kelola Akses disembunyikan (fitur matriks hak akses pelanggan terlalu teknis) --}}
+          {{-- Jika diperlukan: <a href="{{ route('akses.pelanggan') }}">Pelanggan</a> --}}
         </ul>
       </div>
       @endif

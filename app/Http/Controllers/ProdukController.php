@@ -29,7 +29,16 @@ class ProdukController extends Controller
             $query->ecommerce();
         }
 
-        $products = $query->get();
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                  ->orWhere('sku', 'like', "%{$search}%")
+                  ->orWhere('deskripsi', 'like', "%{$search}%");
+            });
+        }
+
+        $products = $query->paginate(10)->withQueryString();
         $categories = Category::ordered()->get();
 
         $counts = [

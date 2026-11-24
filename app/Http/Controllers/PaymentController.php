@@ -7,6 +7,7 @@ use App\Http\Requests\UploadReceiptRequest;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\ActivityLogService;
+use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -39,14 +40,12 @@ class PaymentController extends Controller
     {
         $validated = $request->validated();
 
-        return DB::transaction(function () use ($validated, $request) {
+        $result = DB::transaction(function () use ($validated, $request) {
             $order = Order::lockForUpdate()->findOrFail($validated['order_id']);
             $sisaTagihan = $order->sisa_tagihan;
 
             if ($validated['jumlah'] > $sisaTagihan) {
-                return back()->withInput()->withErrors([
-                    'jumlah' => 'Jumlah pembayaran (Rp ' . number_format($validated['jumlah'], 0, ',', '.') . ') tidak boleh melebihi sisa tagihan (Maks: Rp ' . number_format($sisaTagihan, 0, ',', '.') . ').'
-                ]);
+                return ['error' => 'Jumlah pembayaran (Rp ' . number_format($validated['jumlah'], 0, ',', '.') . ') tidak boleh melebihi sisa tagihan (Maks: Rp ' . number_format($sisaTagihan, 0, ',', '.') . ').'];
             }
 
             $validated['user_id'] = Auth::id();
@@ -68,14 +67,22 @@ class PaymentController extends Controller
                 $payment->id
             );
 
-            // Redirect ke detail order jika request berasal dari halaman detail
-            if ($request->filled('redirect_to_detail')) {
-                return redirect()->route('pembayaran.detail.order', $validated['order_id'])
-                    ->with('success', 'Pembayaran berhasil dicatat.');
-            }
-
-            return back()->with('success', "Pembayaran berhasil dicatat.");
+            return ['payment' => $payment, 'order' => $order];
         });
+
+        if (isset($result['error'])) {
+            return back()->withInput()->withErrors(['jumlah' => $result['error']]);
+        }
+
+        OrderNotifier::paymentReceived($result['order']->fresh(), $result['payment']);
+
+        // Redirect ke detail order jika request berasal dari halaman detail
+        if ($request->filled('redirect_to_detail')) {
+            return redirect()->route('pembayaran.detail.order', $validated['order_id'])
+                ->with('success', 'Pembayaran berhasil dicatat.');
+        }
+
+        return back()->with('success', "Pembayaran berhasil dicatat.");
     }
 
     public function destroy(Payment $payment)
@@ -114,7 +121,7 @@ class PaymentController extends Controller
 
         $allPayments = $order ? $order->payments()->orderBy('id')->get() : collect([$payment]);
         $totalPaid = $order ? $order->total_dibayar : $payment->jumlah;
-        $orderTotal = $order ? (int) $order->total : (int) $payment->jumlah;
+        $orderTotal = $order ? (int) $order->grand_total : (int) $payment->jumlah;
         $sisaTagihan = max(0, $orderTotal - $totalPaid);
         $isLunas = $sisaTagihan <= 0;
 
@@ -147,6 +154,11 @@ class PaymentController extends Controller
         // Check authorization via policy
         if ($authUser->isCustomer() && $order->user_id !== $authUser->id) {
             return redirect()->route('customer.dashboard')->with('error', 'Anda tidak memiliki akses ke order ini.');
+        }
+
+        // Pesanan Midtrans (e-commerce) khusus pelanggan harus diarahkan ke halaman Midtrans, bukan bayar manual
+        if ($authUser->isCustomer() && $order->isMidtrans()) {
+            return redirect()->route('customer.order.midtrans', $order->id);
         }
         
         $allPayments = $order->payments()->orderBy('id')->get();
@@ -293,7 +305,7 @@ class PaymentController extends Controller
             'new_total' => 'nullable|numeric|min:0|max:999999999999',
         ]);
 
-        return DB::transaction(function () use ($validated, $order, $authUser) {
+        $order = DB::transaction(function () use ($validated, $order, $authUser) {
             // Re-fetch with lock to prevent race conditions
             $order = Order::lockForUpdate()->findOrFail($order->id);
 
@@ -329,9 +341,13 @@ class PaymentController extends Controller
                 $order->id
             );
 
-            return redirect()->route('pembayaran.detail.order', $order->id)
-                ->with('success', 'Bukti pembayaran berhasil diverifikasi.');
+            return $order;
         });
+
+        OrderNotifier::receiptVerified($order->fresh());
+
+        return redirect()->route('pembayaran.detail.order', $order->id)
+            ->with('success', 'Bukti pembayaran berhasil diverifikasi.');
     }
 
     public function rejectReceipt(Request $request, Order $order)
@@ -372,7 +388,7 @@ class PaymentController extends Controller
             return redirect()->route('customer.dashboard')->with('error', 'Anda tidak memiliki akses ke order ini.');
         }
 
-        return DB::transaction(function () use ($request, $order, $authUser) {
+        $order = DB::transaction(function () use ($request, $order, $authUser) {
             $order = Order::lockForUpdate()->findOrFail($order->id);
 
             if ($request->hasFile('bukti')) {
@@ -397,9 +413,15 @@ class PaymentController extends Controller
                 );
             }
 
-            return redirect()->route($authUser->isCustomer() ? 'customer.order.detail' : 'pembayaran.detail.order', $order->id)
-                ->with('success', 'Bukti pembayaran berhasil diunggah, menunggu verifikasi.');
+            return $order;
         });
+
+        if ($request->hasFile('bukti')) {
+            OrderNotifier::receiptUploaded($order->fresh());
+        }
+
+        return redirect()->route($authUser->isCustomer() ? 'customer.order.detail' : 'pembayaran.detail.order', $order->id)
+            ->with('success', 'Bukti pembayaran berhasil diunggah, menunggu verifikasi.');
     }
 
     /**

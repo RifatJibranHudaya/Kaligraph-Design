@@ -604,6 +604,51 @@
   .badge-proses  { background: #dbeafe; color: #1e40af; }
   .badge-pending { background: #fef3c7; color: #92400e; }
 
+  /* ─── Filter Select Dropdowns (Option Value) ─── */
+  .filter-select-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .filter-select-col {
+    position: relative;
+    display: inline-block;
+  }
+  .filter-select {
+    display: block;
+    width: auto;
+    min-width: 170px;
+    padding: 8px 34px 8px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #1f2937;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 11px 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    font-family: inherit;
+  }
+  .filter-select:hover {
+    border-color: #9ca3af;
+  }
+  .filter-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+  }
+
   /* Product Catalog mini */
   .products-mini-grid {
     display: grid;
@@ -1069,19 +1114,33 @@
                   Rp {{ number_format($order->total, 0, ',', '.') }}
                 </td>
                 <td>
-                  <span class="badge-status {{ $order->status === 'selesai' ? 'badge-selesai' : ($order->status === 'on_progress' ? 'badge-proses' : 'badge-pending') }}">
+                  @php
+                    $badgeClass = match($order->status) {
+                      'selesai'    => 'badge-selesai',
+                      'on_progress'=> 'badge-proses',
+                      'dikemas'    => 'badge-proses',
+                      'dikirim'    => 'badge-proses',
+                      'cancelled'  => 'badge-cancelled',
+                      default      => 'badge-pending',
+                    };
+                  @endphp
+                  <span class="badge-status {{ $badgeClass }}" style="{{ $order->status === 'cancelled' ? 'background:#fee2e2; color:#991b1b;' : '' }}">
                     @if($order->status === 'selesai')
                       <i class="bi bi-check-circle" style="margin-right:3px;"></i>
-                    @elseif($order->status === 'on_progress')
+                    @elseif($order->status === 'cancelled')
+                      <i class="bi bi-x-circle" style="margin-right:3px;"></i>
+                    @elseif(in_array($order->status, ['on_progress', 'dikemas', 'dikirim']))
                       <i class="bi bi-gear-wide-connected" style="margin-right:3px;"></i>
                     @else
                       <i class="bi bi-hourglass-split" style="margin-right:3px;"></i>
                     @endif
-                    {{ $statusLabel }}
+                    {{ $order->status_label }}
                   </span>
                 </td>
                 <td>
-                  @if($isLunas)
+                  @if($order->status === \App\Models\Order::STATUS_CANCELLED)
+                    <span class="badge-status" style="background:#f3f4f6; color:#6b7280;"><i class="bi bi-dash-circle" style="margin-right:3px;"></i> Dibatalkan</span>
+                  @elseif($isLunas)
                     <span class="badge-status badge-selesai"><i class="bi bi-check-circle-fill" style="margin-right:3px;"></i> Lunas</span>
                   @elseif($dibayar > 0)
                     <span class="badge-status badge-proses"><i class="bi bi-clock-history" style="margin-right:3px;"></i> DP</span>
@@ -1093,9 +1152,38 @@
                   @endif
                 </td>
                 <td>
-                  <a href="{{ route('customer.order.detail', $order->id) }}" class="btn-order-wa" style="padding:6px 12px; font-size:11px; display:inline-flex; align-items:center; gap:4px;">
-                    <i class="bi bi-eye"></i> Detail & Bayar
-                  </a>
+                  <div style="display:flex; flex-direction:column; gap:6px;">
+                    @if($order->status === \App\Models\Order::STATUS_CANCELLED)
+                      {{-- Pesanan Dibatalkan: TIDAK ADA opsi bayar, hanya Detail Order --}}
+                      <a href="{{ $order->isMidtrans() ? route('customer.order.midtrans', $order->id) : route('customer.order.detail', $order->id) }}" class="btn-order-wa" style="background:#f3f4f6; color:#4b5563; border:1px solid #d1d5db; padding:6px 12px; font-size:11px; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-decoration:none;">
+                        <i class="bi bi-eye"></i> Detail Order
+                      </a>
+                    @elseif(!$isLunas && $order->isEcommerce())
+                      <a href="{{ route('customer.order.midtrans', $order->id) }}" class="btn-order-wa" style="background: linear-gradient(135deg, #4f46e5, #4338ca); padding:6px 12px; font-size:11px; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-decoration:none;">
+                        <i class="bi bi-wallet2"></i> Bayar Midtrans
+                      </a>
+                      <form action="{{ route('customer.order.cancel', $order->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan #ORD-{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}?');" style="margin:0;">
+                        @csrf
+                        <button type="submit" style="width:100%; padding:5px 8px; font-size:11px; font-weight:700; color:#dc2626; background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; transition:all 0.2s;">
+                          <i class="bi bi-x-circle"></i> Batalkan
+                        </button>
+                      </form>
+                    @elseif(!$isLunas)
+                      <a href="{{ route('customer.order.detail', $order->id) }}" class="btn-order-wa" style="padding:6px 12px; font-size:11px; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-decoration:none;">
+                        <i class="bi bi-receipt"></i> Bayar Manual (Bukti)
+                      </a>
+                      <form action="{{ route('customer.order.cancel', $order->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan #ORD-{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}?');" style="margin:0;">
+                        @csrf
+                        <button type="submit" style="width:100%; padding:5px 8px; font-size:11px; font-weight:700; color:#dc2626; background:#fee2e2; border:1px solid #fca5a5; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; transition:all 0.2s;">
+                          <i class="bi bi-x-circle"></i> Batalkan
+                        </button>
+                      </form>
+                    @else
+                      <a href="{{ $order->isMidtrans() ? route('customer.order.midtrans', $order->id) : route('customer.order.detail', $order->id) }}" class="btn-order-wa" style="padding:6px 12px; font-size:11px; display:inline-flex; align-items:center; justify-content:center; gap:4px; text-decoration:none;">
+                        <i class="bi bi-receipt"></i> Detail Order
+                      </a>
+                    @endif
+                  </div>
                 </td>
               </tr>
             @endforeach
@@ -1118,36 +1206,112 @@
 
   <!-- Catalog Section -->
   <div class="section-card">
-    <div class="section-header">
-      <h2 class="section-title"><i class="bi bi-grid-fill" style="margin-right:6px; color:var(--primary);"></i> Katalog Pilihan Neon Box</h2>
-      <a href="{{ route('home') }}#produk" style="font-size: 13px; color: var(--primary); font-weight: 700; text-decoration: none; display:inline-flex; align-items:center; gap:4px;">
-        Lihat Semua Produk <i class="bi bi-arrow-right"></i>
+    <div class="section-header" style="flex-wrap:wrap; gap:12px;">
+      <div>
+        <h2 class="section-title"><i class="bi bi-grid-fill" style="margin-right:6px; color:var(--primary);"></i> Katalog Pilihan Produk & Layanan</h2>
+        <p style="font-size:13px; color:var(--text-muted); margin:4px 0 0;">Pilih kategori, tipe produk, atau urutan harga menggunakan filter dropdown di bawah.</p>
+      </div>
+      <a href="{{ route('katalog') }}" style="font-size: 13px; color: var(--primary); font-weight: 700; text-decoration: none; display:inline-flex; align-items:center; gap:4px;">
+        Lihat Semua di Katalog <i class="bi bi-arrow-right"></i>
       </a>
     </div>
 
+    <!-- Filter Select Dropdowns (Option Value) -->
+    <div class="filter-select-row">
+      <div class="filter-select-col">
+        <select class="filter-select" id="customerCategorySelect" onchange="filterCustomerProducts()">
+          <option value="semua" {{ (!request('kategori') || request('kategori') === 'semua') ? 'selected' : '' }}>-Semua Kategori-</option>
+          @foreach($categories as $cat)
+            <option value="{{ $cat->slug }}" {{ request('kategori') === $cat->slug ? 'selected' : '' }}>
+              {{ $cat->nama }}
+            </option>
+          @endforeach
+        </select>
+      </div>
+
+      <div class="filter-select-col">
+        <select class="filter-select" id="customerTipeSelect" onchange="filterCustomerProducts()">
+          <option value="" {{ !request('tipe') ? 'selected' : '' }}>-Semua Tipe Produk-</option>
+          <option value="ecommerce" {{ request('tipe') === 'ecommerce' ? 'selected' : '' }}>🛒 Beli Langsung (E-Commerce)</option>
+          <option value="custom_wa" {{ request('tipe') === 'custom_wa' ? 'selected' : '' }}>📱 Pesanan Kustom (WA)</option>
+        </select>
+      </div>
+
+      <div class="filter-select-col">
+        <select class="filter-select" id="customerSortSelect" onchange="filterCustomerProducts()">
+          <option value="default" {{ (!request('sort') || request('sort') === 'default') ? 'selected' : '' }}>-Semua Urutan-</option>
+          <option value="price-asc" {{ request('sort') === 'price-asc' ? 'selected' : '' }}>Harga: Terendah</option>
+          <option value="price-desc" {{ request('sort') === 'price-desc' ? 'selected' : '' }}>Harga: Tertinggi</option>
+          <option value="name-asc" {{ request('sort') === 'name-asc' ? 'selected' : '' }}>Nama: A - Z</option>
+          <option value="name-desc" {{ request('sort') === 'name-desc' ? 'selected' : '' }}>Nama: Z - A</option>
+        </select>
+      </div>
+    </div>
+
     <div class="products-mini-grid">
-      @foreach($products as $prod)
+      @forelse($products as $prod)
         <div class="product-mini-card">
-          @if($prod->foto_url)
-            <img src="{{ $prod->foto_url }}" alt="{{ $prod->nama }}" style="width:100%; height:140px; object-fit:cover; border-radius:10px; margin-bottom:12px; border:1px solid var(--border-color);">
-          @else
-            <div style="width:100%; height:140px; background:#1e293b; border-radius:10px; margin-bottom:12px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-color);">
-              <i class="bi bi-image" style="font-size:36px; color:#64748b;"></i>
+          <div style="position:relative; margin-bottom:12px;">
+            @if($prod->foto_url)
+              <img src="{{ $prod->foto_url }}" alt="{{ $prod->nama }}" style="width:100%; height:150px; object-fit:cover; border-radius:10px; border:1px solid var(--border-color);">
+            @else
+              <div style="width:100%; height:150px; background:#1e293b; border-radius:10px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-color);">
+                <i class="bi bi-image" style="font-size:36px; color:#64748b;"></i>
+              </div>
+            @endif
+            <div style="position:absolute; top:8px; right:8px;">
+              @if($prod->isEcommerce())
+                <span style="font-size:10px; font-weight:800; padding:3px 8px; border-radius:12px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; box-shadow:0 2px 4px rgba(0,0,0,0.06);">
+                  🛒 Ready Stock
+                </span>
+              @else
+                <span style="font-size:10px; font-weight:800; padding:3px 8px; border-radius:12px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; box-shadow:0 2px 4px rgba(0,0,0,0.06);">
+                  📱 Custom WA
+                </span>
+              @endif
             </div>
-          @endif
+          </div>
           <div class="product-mini-name">{{ $prod->nama }}</div>
           <div class="product-mini-price">{{ $prod->harga_display }}</div>
-          <div class="product-mini-desc">{{ $prod->deskripsi ?: 'Produk neon box berkualitas tinggi' }}</div>
-          <a href="{{ \App\Helpers\FormatHelper::whatsappUrl('Halo Kafa Advertising, saya tertarik dengan produk *' . $prod->nama . '*') }}" target="_blank" class="btn-order-wa" style="display:inline-flex; align-items:center; justify-content:center; gap:6px;">
-            <i class="bi bi-whatsapp"></i> Pesan Sekarang
-          </a>
+          <div class="product-mini-desc">{{ Str::limit($prod->deskripsi ?: 'Produk signage dan advertising berkualitas tinggi.', 80) }}</div>
+          
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:auto;">
+            @if($prod->isEcommerce())
+              <a href="{{ route('katalog.detail', [$prod->category->slug ?? 'produk', $prod->id]) }}" class="btn-order-wa" style="background: linear-gradient(135deg, #4f46e5, #4338ca);">
+                <i class="bi bi-lightning-charge-fill"></i> Beli Sekarang
+              </a>
+            @else
+              <a href="{{ \App\Helpers\FormatHelper::whatsappUrl('Halo Kafa Advertising, saya tertarik dengan produk *' . $prod->nama . '*') }}" target="_blank" class="btn-order-wa">
+                <i class="bi bi-whatsapp"></i> Konsultasi WA
+              </a>
+            @endif
+          </div>
         </div>
-      @endforeach
+      @empty
+        <div style="grid-column: 1 / -1; text-align:center; padding:40px 20px; color:var(--text-muted); background:var(--bg-main); border-radius:14px; border:1px dashed var(--border-color);">
+          <i class="bi bi-search" style="font-size:32px; display:block; margin-bottom:8px; opacity:0.6;"></i>
+          <strong>Tidak ada produk yang cocok dengan filter yang dipilih.</strong>
+          <p style="font-size:13px; margin:4px 0 12px;">Coba pilih kategori atau filter lain untuk melihat produk yang tersedia.</p>
+          <a href="{{ route('customer.dashboard') }}" class="btn-order-wa" style="display:inline-flex; width:auto; padding:6px 16px;">Reset Filter</a>
+        </div>
+      @endforelse
     </div>
   </div>
 </div>
 
 <script>
+  function filterCustomerProducts() {
+    const cat = document.getElementById('customerCategorySelect').value;
+    const tipe = document.getElementById('customerTipeSelect').value;
+    const sort = document.getElementById('customerSortSelect').value;
+
+    const params = new URLSearchParams();
+    if (cat && cat !== 'semua') params.set('kategori', cat);
+    if (tipe) params.set('tipe', tipe);
+    if (sort && sort !== 'default') params.set('sort', sort);
+
+    window.location.href = '{{ route('customer.dashboard') }}' + (params.toString() ? '?' + params.toString() : '');
+  }
   // Side Drawer Navigation Functions
   function toggleSideNav() {
     const backdrop = document.getElementById('sideDrawerBackdrop');

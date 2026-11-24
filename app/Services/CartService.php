@@ -145,6 +145,9 @@ class CartService
                 ];
             }
 
+            // Determine payment method based on product types in cart
+            $allEcommerce = collect($stockItems)->every(fn($item) => $item['product']->isEcommerce());
+
             // Create Order with server-calculated total
             $order = Order::create([
                 'user_id'         => $user->id,
@@ -153,6 +156,8 @@ class CartService
                 'total'           => $serverTotal,
                 'keterangan'      => $extraData['keterangan'] ?? null,
                 'status'          => Order::STATUS_ORDER,
+                'stock_deducted'  => true,
+                'payment_method'  => $allEcommerce ? 'midtrans' : 'manual',
                 'nama_pelanggan'  => $user->username,
                 'no_hp'           => $user->phone ?? '',
                 'alamat'          => $extraData['alamat'] ?? '',

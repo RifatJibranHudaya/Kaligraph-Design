@@ -11,21 +11,54 @@ class UpdateProductRequest extends FormRequest
         return true;
     }
 
+    /**
+     * Prepare the data for validation.
+     * Strip thousand separators and format currency and decimal inputs.
+     */
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+
+        foreach (['harga_min', 'harga_max', 'price_per_m2', 'berat_gram', 'panjang_cm', 'lebar_cm', 'tinggi_cm', 'stock'] as $field) {
+            if ($this->has($field) && $this->input($field) !== null && $this->input($field) !== '') {
+                $raw = preg_replace('/[^\d]/', '', (string) $this->input($field));
+                $merge[$field] = $raw !== '' ? (int) $raw : null;
+            }
+        }
+
+        if ($this->has('min_area_m2') && $this->input('min_area_m2') !== null && $this->input('min_area_m2') !== '') {
+            $raw = trim(str_replace(',', '.', (string) $this->input('min_area_m2')));
+            $raw = preg_replace('/[^\d.]/', '', $raw);
+            $merge['min_area_m2'] = is_numeric($raw) ? (float) $raw : 1.0;
+        }
+
+        if (!empty($merge)) {
+            $this->merge($merge);
+        }
+    }
+
     public function rules(): array
     {
         $productId = $this->route('product') ? $this->route('product')->id : null;
 
         return [
-            'nama'        => 'required|string|max:100',
-            'category_id' => 'nullable|integer|exists:categories,id',
-            'harga_min'   => 'required|numeric|min:0|max:999999999999',
-            'harga_max'   => 'nullable|numeric|min:0|max:999999999999',
-            'deskripsi'   => 'nullable|string|max:5000',
-            'foto'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
-            'urutan'      => 'nullable|integer|min:0|max:9999',
-            'stock'       => 'nullable|integer|min:0|max:999999',
-            'sku'         => 'nullable|string|max:50|unique:products,sku,' . $productId,
-            'tipe_produk' => 'nullable|string|in:custom_wa,ecommerce',
+            'nama'         => 'required|string|max:100',
+            'category_id'  => 'nullable|integer|exists:categories,id',
+            'tipe_produk'  => 'nullable|string|in:custom_wa,ecommerce',
+            'price_mode'   => 'nullable|string|in:range_only,calculator_only,both',
+            'harga_min'    => 'required|numeric|min:0|max:999999999999',
+            'harga_max'    => 'nullable|numeric|min:0|max:999999999999',
+            'price_per_m2' => 'nullable|numeric|min:0|max:999999999999',
+            'min_area_m2'  => 'nullable|numeric|min:0.01|max:9999',
+            'berat_gram'   => 'nullable|integer|min:0|max:99999999',
+            'panjang_cm'   => 'nullable|integer|min:0|max:99999',
+            'lebar_cm'     => 'nullable|integer|min:0|max:99999',
+            'tinggi_cm'    => 'nullable|integer|min:0|max:99999',
+            'deskripsi'    => 'nullable|string|max:5000',
+            'foto'         => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'urutan'       => 'nullable|integer|min:0|max:9999',
+            'stock'        => 'nullable|integer|min:0|max:999999',
+            'sku'          => 'nullable|string|max:50|unique:products,sku,' . $productId,
         ];
     }
 

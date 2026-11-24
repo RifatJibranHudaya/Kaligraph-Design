@@ -371,6 +371,35 @@
   .alert-mt-success { background:#d1fae5; color:#065f46; border:1px solid #86efac; }
   .alert-mt-warning { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
   .alert-mt-error   { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+
+  /* ─── Shipping Address Form ─── */
+  .ship-field { display:flex; flex-direction:column; gap:5px; }
+  .ship-label {
+    font-size:13px; font-weight:700; color:#334155;
+    display:flex; align-items:center; gap:6px;
+  }
+  .ship-label .req { color:#ef4444; }
+  .ship-select, .ship-textarea {
+    width:100%; padding:10px 14px; border:1.5px solid #cbd5e1; border-radius:10px;
+    font-size:14px; font-weight:500; color:#1e293b; background:#fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+  }
+  .ship-select:focus, .ship-textarea:focus {
+    outline:none; border-color:#4f46e5; box-shadow:0 0 0 3px rgba(79,70,229,0.12);
+  }
+  .ship-select:disabled {
+    background:#f1f5f9; color:#94a3b8; cursor:not-allowed;
+  }
+  .ship-textarea { resize:vertical; min-height:60px; }
+  .btn-save-address {
+    width:100%; padding:12px 20px; background:linear-gradient(135deg, #059669, #047857);
+    color:#fff; border:none; border-radius:12px; font-size:14px; font-weight:800;
+    cursor:pointer; margin-top:16px; display:flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 6px 20px rgba(5,150,105,0.3); transition:all 0.2s;
+  }
+  .btn-save-address:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 8px 25px rgba(5,150,105,0.4); }
+  .btn-save-address:disabled { background:#94a3b8; cursor:not-allowed; transform:none; box-shadow:none; }
 </style>
 @endsection
 
@@ -403,7 +432,11 @@
         </p>
       </div>
       <div>
-        @if($isLunas)
+        @if($order->status === \App\Models\Order::STATUS_CANCELLED)
+          <div class="mt-status-pill" style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;">
+            <i class="bi bi-x-circle-fill"></i> DIBATALKAN
+          </div>
+        @elseif($isLunas)
           <div class="mt-status-pill status-pill-lunas">
             <i class="bi bi-check-circle-fill"></i> LUNAS (TERVERIFIKASI)
           </div>
@@ -477,11 +510,101 @@
           </div>
         </div>
 
+        <!-- Shipping Address Form (Emsifa API) -->
+        <div class="mt-card" id="shipping-form-card">
+          <div class="mt-card-header">
+            <i class="bi bi-truck" style="color:#4f46e5;"></i>
+            <span>Alamat Pengiriman Produk</span>
+          </div>
+          <div class="mt-card-body">
+            @if($order->shipping_province && $order->shipping_detail)
+              {{-- Address already saved - show read-only display --}}
+              <div id="shipping-display">
+                <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:16px; margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                    <i class="bi bi-check-circle-fill" style="color:#16a34a; font-size:18px;"></i>
+                    <strong style="color:#166534; font-size:14px;">Alamat Pengiriman Tersimpan</strong>
+                  </div>
+                  <div style="font-size:13px; color:#1e293b; line-height:1.6;">
+                    <div><strong>Provinsi:</strong> {{ $order->shipping_province }}</div>
+                    <div><strong>Kabupaten/Kota:</strong> {{ $order->shipping_regency }}</div>
+                    <div><strong>Kecamatan:</strong> {{ $order->shipping_district }}</div>
+                    <div><strong>Kelurahan:</strong> {{ $order->shipping_village }}</div>
+                    <div><strong>Alamat Detail:</strong> {{ $order->shipping_detail }}</div>
+                  </div>
+                </div>
+                @if(!$isLunas && $order->status !== \App\Models\Order::STATUS_CANCELLED)
+                  <button type="button" onclick="toggleEditAddress()" class="btn-edit-address" style="width:100%; padding:8px 14px; background:#eff6ff; border:1px solid #bfdbfe; color:#2563eb; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all 0.2s;">
+                    <i class="bi bi-pencil-square"></i> Ubah Alamat
+                  </button>
+                @endif
+              </div>
+            @endif
+
+            <div id="shipping-form-wrapper" style="{{ ($order->shipping_province && $order->shipping_detail) ? 'display:none;' : '' }}">
+              <p style="font-size:13px; color:#64748b; margin-bottom:16px; line-height:1.5;">
+                <i class="bi bi-info-circle" style="margin-right:4px;"></i>
+                Isi alamat pengiriman lengkap di bawah ini. Tombol bayar akan aktif setelah alamat tersimpan.
+              </p>
+
+              <div style="display:grid; gap:14px;">
+                <!-- Provinsi -->
+                <div class="ship-field">
+                  <label class="ship-label"><i class="bi bi-geo-alt"></i> Provinsi <span class="req">*</span></label>
+                  <select id="ship-province" class="ship-select" onchange="loadRegencies(this.value)">
+                    <option value="">-- Pilih Provinsi --</option>
+                  </select>
+                  <input type="hidden" id="ship-province-name" value="{{ $order->shipping_province }}">
+                </div>
+
+                <!-- Kabupaten/Kota -->
+                <div class="ship-field">
+                  <label class="ship-label"><i class="bi bi-building"></i> Kabupaten / Kota <span class="req">*</span></label>
+                  <select id="ship-regency" class="ship-select" onchange="loadDistricts(this.value)" disabled>
+                    <option value="">-- Pilih Kabupaten/Kota --</option>
+                  </select>
+                  <input type="hidden" id="ship-regency-name" value="{{ $order->shipping_regency }}">
+                </div>
+
+                <!-- Kecamatan -->
+                <div class="ship-field">
+                  <label class="ship-label"><i class="bi bi-signpost-split"></i> Kecamatan <span class="req">*</span></label>
+                  <select id="ship-district" class="ship-select" onchange="loadVillages(this.value)" disabled>
+                    <option value="">-- Pilih Kecamatan --</option>
+                  </select>
+                  <input type="hidden" id="ship-district-name" value="{{ $order->shipping_district }}">
+                </div>
+
+                <!-- Kelurahan -->
+                <div class="ship-field">
+                  <label class="ship-label"><i class="bi bi-house"></i> Kelurahan / Desa <span class="req">*</span></label>
+                  <select id="ship-village" class="ship-select" disabled>
+                    <option value="">-- Pilih Kelurahan --</option>
+                  </select>
+                  <input type="hidden" id="ship-village-name" value="{{ $order->shipping_village }}">
+                </div>
+
+                <!-- Alamat Detail -->
+                <div class="ship-field">
+                  <label class="ship-label"><i class="bi bi-card-text"></i> Alamat Detail / Patokan <span class="req">*</span></label>
+                  <textarea id="ship-detail" class="ship-textarea" rows="3" placeholder="Jl. Contoh No. 123, RT/RW, Blok/Gang, Patokan dekat...">{{ $order->shipping_detail }}</textarea>
+                </div>
+              </div>
+
+              <button type="button" id="btn-save-address" onclick="saveShippingAddress()" class="btn-save-address" disabled>
+                <i class="bi bi-check2-circle"></i> Simpan Alamat Pengiriman
+              </button>
+
+              <div id="ship-alert" style="display:none; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Customer & Order Info Card -->
         <div class="mt-card">
           <div class="mt-card-header">
             <i class="bi bi-info-circle" style="color:#4f46e5;"></i>
-            <span>Informasi Pemesan & Pengiriman</span>
+            <span>Informasi Pemesan</span>
           </div>
           <div class="mt-card-body">
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px;">
@@ -492,10 +615,6 @@
               <div>
                 <span style="font-size:12px; color:#64748b; font-weight:600; display:block;">Nomor WhatsApp / HP</span>
                 <strong style="font-size:14px; color:#1e293b;">{{ $order->no_hp ?: '-' }}</strong>
-              </div>
-              <div>
-                <span style="font-size:12px; color:#64748b; font-weight:600; display:block;">Alamat Pengiriman</span>
-                <strong style="font-size:14px; color:#1e293b;">{{ $order->alamat ?: 'Ambil di Toko / Menyesuaikan' }}</strong>
               </div>
               <div>
                 <span style="font-size:12px; color:#64748b; font-weight:600; display:block;">Catatan</span>
@@ -518,18 +637,39 @@
               <span class="summary-label">Total Pesanan</span>
               <span class="summary-val">Rp {{ number_format($orderTotal, 0, ',', '.') }}</span>
             </div>
+            <div class="summary-row" id="ongkir-row" style="{{ $order->shipping_cost ? '' : 'display:none;' }}">
+              <span class="summary-label">
+                <i class="bi bi-truck" style="color:#6366f1;"></i> Ongkos Kirim
+                <span id="ongkir-area" style="font-size:11px; color:#6b7280;">{{ $order->shipping_regency ? '('.$order->shipping_regency.')' : '' }}</span>
+              </span>
+              <span class="summary-val" id="ongkir-val">Rp {{ number_format($order->shipping_cost ?? 0, 0, ',', '.') }}</span>
+            </div>
+            <div class="summary-row" id="ongkir-warning-row" style="{{ ($order->shipping_regency && !$order->shipping_cost) ? '' : 'display:none;' }}">
+              <span style="font-size:12px; color:#dc2626; font-weight:600;">
+                <i class="bi bi-exclamation-triangle-fill"></i> Area di luar jangkauan pengiriman
+              </span>
+            </div>
             <div class="summary-row">
               <span class="summary-label">Sudah Dibayar</span>
               <span class="summary-val" style="color:#059669;">Rp {{ number_format($totalPaid, 0, ',', '.') }}</span>
             </div>
-            <div class="summary-row">
+            <div class="summary-row" style="border-top:2px solid #e5e7eb; padding-top:10px; margin-top:4px;">
               <span class="summary-label" style="font-weight:700;">Sisa Pembayaran</span>
-              <span class="summary-val highlight">
+              <span class="summary-val highlight" id="sisa-tagihan-val">
                 Rp {{ number_format($sisaTagihan, 0, ',', '.') }}
               </span>
             </div>
 
-            @if($isLunas)
+            @if($order->status === \App\Models\Order::STATUS_CANCELLED)
+              <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:18px; text-align:center; margin-top:18px;">
+                <i class="bi bi-x-octagon-fill" style="font-size:36px; color:#dc2626; display:block; margin-bottom:6px;"></i>
+                <strong style="color:#991b1b; font-size:15px; display:block;">Pesanan Telah Dibatalkan</strong>
+                <span style="font-size:12px; color:#b91c1c;">Pesanan ini telah dibatalkan. Tagihan pembayaran tidak berlaku lagi dan stok produk telah dikembalikan.</span>
+              </div>
+              <a href="{{ route('customer.dashboard') }}" class="btn-pay-midtrans" style="background:#4b5563; text-decoration:none; margin-top:14px;">
+                <i class="bi bi-arrow-left"></i> Kembali ke Dashboard
+              </a>
+            @elseif($isLunas)
               <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:16px; text-align:center; margin-top:18px;">
                 <i class="bi bi-patch-check-fill" style="font-size:36px; color:#16a34a; display:block; margin-bottom:6px;"></i>
                 <strong style="color:#166534; font-size:15px; display:block;">Pesanan Telah Lunas</strong>
@@ -539,9 +679,27 @@
                 <i class="bi bi-arrow-left"></i> Kembali ke Dashboard
               </a>
             @else
-              <button type="button" id="btn-snap-trigger" class="btn-pay-midtrans">
+              @php
+                $hasShippingAddress = $order->shipping_province && $order->shipping_detail;
+              @endphp
+
+              @if(!$hasShippingAddress)
+                <div id="address-warning" style="background:#fef3c7; border:1px solid #fcd34d; border-radius:12px; padding:14px; text-align:center; margin-top:14px;">
+                  <i class="bi bi-exclamation-triangle-fill" style="font-size:20px; color:#d97706; display:block; margin-bottom:4px;"></i>
+                  <strong style="color:#92400e; font-size:13px;">Isi alamat pengiriman terlebih dahulu</strong>
+                  <p style="font-size:12px; color:#92400e; margin:4px 0 0;">Tombol bayar akan aktif setelah alamat pengiriman disimpan.</p>
+                </div>
+              @endif
+
+              <button type="button" id="btn-snap-trigger" class="btn-pay-midtrans" {{ !$hasShippingAddress ? 'disabled' : '' }}>
                 <i class="bi bi-wallet2"></i> Bayar Sekarang via Midtrans
               </button>
+
+              @if(!empty($order->midtrans_order_id) || !empty($order->snap_token))
+              <button type="button" id="btn-sync-status" onclick="syncPaymentStatus()" class="btn-pay-midtrans" style="background:#4b5563; margin-top:8px;">
+                <i class="bi bi-arrow-repeat"></i> Cek / Sinkronkan Status Pembayaran
+              </button>
+              @endif
 
               <div id="mt-alert-box" class="alert-mt"></div>
 
@@ -569,6 +727,275 @@
 @endif
 
 <script>
+  // ─── Emsifa API for Indonesian Regions (Local Proxy & Fallback) ───
+  const EMSIFA_BASE = "{{ url('api/wilayah') }}";
+  const EMSIFA_FALLBACK = 'https://emsifa.github.io/api-wilayah-indonesia/api';
+
+  const shipProvince = document.getElementById('ship-province');
+  const shipRegency  = document.getElementById('ship-regency');
+  const shipDistrict = document.getElementById('ship-district');
+  const shipVillage  = document.getElementById('ship-village');
+  const shipDetail   = document.getElementById('ship-detail');
+  const btnSaveAddr  = document.getElementById('btn-save-address');
+  const shipAlert    = document.getElementById('ship-alert');
+
+  function showShipAlert(msg, type = 'error') {
+    if (!shipAlert) return;
+    shipAlert.style.display = 'block';
+    shipAlert.style.background = type === 'success' ? '#d1fae5' : type === 'warning' ? '#fef3c7' : '#fee2e2';
+    shipAlert.style.color = type === 'success' ? '#065f46' : type === 'warning' ? '#92400e' : '#991b1b';
+    shipAlert.style.border = '1px solid ' + (type === 'success' ? '#86efac' : type === 'warning' ? '#fcd34d' : '#fca5a5');
+    shipAlert.innerHTML = msg;
+  }
+
+  function checkAddressComplete() {
+    if (!btnSaveAddr) return;
+    const hasProv = shipProvince && shipProvince.value;
+    const hasReg  = shipRegency && shipRegency.value;
+    const hasDist = shipDistrict && shipDistrict.value;
+    const hasVil  = shipVillage && shipVillage.value;
+    const hasDet  = shipDetail && shipDetail.value.trim().length >= 5;
+    btnSaveAddr.disabled = !(hasProv && hasReg && hasDist && hasVil && hasDet);
+  }
+
+  function titleCase(str) {
+    if (!str) return '';
+    return str.toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
+  }
+
+  async function fetchEmsifa(endpoint, fallbackFile) {
+    // 1. Try local proxy first (Cached in Laravel & same-origin)
+    try {
+      const res = await fetch(EMSIFA_BASE + endpoint, {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) return data;
+      }
+    } catch (e) {
+      console.warn('Local proxy fetch failed, trying direct fallback:', e);
+    }
+
+    // 2. Direct fallback to static GitHub Pages
+    if (fallbackFile) {
+      try {
+        const fbRes = await fetch(EMSIFA_FALLBACK + fallbackFile);
+        if (fbRes.ok) return await fbRes.json();
+      } catch (err) {
+        console.error('Fallback fetch error:', err);
+      }
+    }
+    return [];
+  }
+
+  function populateSelect(selectEl, data, placeholder) {
+    selectEl.innerHTML = '<option value="">' + placeholder + '</option>';
+    if (Array.isArray(data)) {
+      data.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = titleCase(item.name || '');
+        opt.dataset.name = titleCase(item.name || '');
+        selectEl.appendChild(opt);
+      });
+    }
+    selectEl.disabled = false;
+  }
+
+  async function loadProvinces() {
+    if (shipProvince) {
+      shipProvince.innerHTML = '<option value="">Memuat data provinsi...</option>';
+      shipProvince.disabled = true;
+    }
+    const data = await fetchEmsifa('/provinces', '/provinces.json');
+    if (shipProvince) {
+      populateSelect(shipProvince, data, '-- Pilih Provinsi --');
+    }
+  }
+
+  async function loadRegencies(provinceId) {
+    if (shipRegency) {
+      shipRegency.innerHTML = '<option value="">Memuat data kabupaten/kota...</option>';
+      shipRegency.disabled = true;
+    }
+    if (shipDistrict) { shipDistrict.innerHTML = '<option value="">-- Pilih Kecamatan --</option>'; shipDistrict.disabled = true; }
+    if (shipVillage) { shipVillage.innerHTML = '<option value="">-- Pilih Kelurahan --</option>'; shipVillage.disabled = true; }
+    
+    if (shipProvince) {
+      const sel = shipProvince.options[shipProvince.selectedIndex];
+      document.getElementById('ship-province-name').value = sel ? sel.dataset.name || '' : '';
+    }
+    checkAddressComplete();
+
+    if (!provinceId) {
+      if (shipRegency) {
+        shipRegency.innerHTML = '<option value="">-- Pilih Kabupaten/Kota --</option>';
+        shipRegency.disabled = true;
+      }
+      return;
+    }
+
+    const data = await fetchEmsifa('/regencies/' + provinceId, '/regencies/' + provinceId + '.json');
+    if (shipRegency) {
+      populateSelect(shipRegency, data, '-- Pilih Kabupaten/Kota --');
+    }
+  }
+
+  async function loadDistricts(regencyId) {
+    if (shipDistrict) {
+      shipDistrict.innerHTML = '<option value="">Memuat data kecamatan...</option>';
+      shipDistrict.disabled = true;
+    }
+    if (shipVillage) { shipVillage.innerHTML = '<option value="">-- Pilih Kelurahan --</option>'; shipVillage.disabled = true; }
+    
+    if (shipRegency) {
+      const sel = shipRegency.options[shipRegency.selectedIndex];
+      document.getElementById('ship-regency-name').value = sel ? sel.dataset.name || '' : '';
+    }
+    checkAddressComplete();
+
+    // ─── Cek ongkir otomatis setelah pilih kabupaten/kota ───
+    const regencyName = document.getElementById('ship-regency-name').value;
+    if (regencyName) {
+      checkOngkir(regencyName);
+    } else {
+      document.getElementById('ongkir-row').style.display = 'none';
+      document.getElementById('ongkir-warning-row').style.display = 'none';
+    }
+
+    if (!regencyId) {
+      if (shipDistrict) {
+        shipDistrict.innerHTML = '<option value="">-- Pilih Kecamatan --</option>';
+        shipDistrict.disabled = true;
+      }
+      return;
+    }
+
+    const data = await fetchEmsifa('/districts/' + regencyId, '/districts/' + regencyId + '.json');
+    if (shipDistrict) {
+      populateSelect(shipDistrict, data, '-- Pilih Kecamatan --');
+    }
+  }
+
+  async function loadVillages(districtId) {
+    if (shipVillage) {
+      shipVillage.innerHTML = '<option value="">Memuat data kelurahan/desa...</option>';
+      shipVillage.disabled = true;
+    }
+    
+    if (shipDistrict) {
+      const sel = shipDistrict.options[shipDistrict.selectedIndex];
+      document.getElementById('ship-district-name').value = sel ? sel.dataset.name || '' : '';
+    }
+    checkAddressComplete();
+
+    if (!districtId) {
+      if (shipVillage) {
+        shipVillage.innerHTML = '<option value="">-- Pilih Kelurahan --</option>';
+        shipVillage.disabled = true;
+      }
+      return;
+    }
+
+    const data = await fetchEmsifa('/villages/' + districtId, '/villages/' + districtId + '.json');
+    if (shipVillage) {
+      populateSelect(shipVillage, data, '-- Pilih Kelurahan / Desa --');
+    }
+  }
+
+  // Track village name selection
+  if (shipVillage) {
+    shipVillage.addEventListener('change', function() {
+      const sel = this.options[this.selectedIndex];
+      document.getElementById('ship-village-name').value = sel ? sel.dataset.name || '' : '';
+      checkAddressComplete();
+    });
+  }
+
+  // Track detail textarea input
+  if (shipDetail) {
+    shipDetail.addEventListener('input', checkAddressComplete);
+  }
+
+  function initShippingForm() {
+    const formWrapper = document.getElementById('shipping-form-wrapper');
+    if (formWrapper && formWrapper.style.display !== 'none') {
+      loadProvinces();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initShippingForm);
+  } else {
+    initShippingForm();
+  }
+
+  async function saveShippingAddress() {
+    if (!btnSaveAddr) return;
+    btnSaveAddr.disabled = true;
+    btnSaveAddr.innerHTML = '<i class="bi bi-hourglass-split"></i> Menyimpan...';
+
+    const payload = {
+      shipping_province: document.getElementById('ship-province-name').value,
+      shipping_regency:  document.getElementById('ship-regency-name').value,
+      shipping_district: document.getElementById('ship-district-name').value,
+      shipping_village:  document.getElementById('ship-village-name').value,
+      shipping_detail:   shipDetail ? shipDetail.value.trim() : '',
+    };
+
+    try {
+      const res = await fetch("{{ route('customer.order.shipping.save', $order->id) }}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.status === 'error') {
+        throw new Error(data.message || 'Gagal menyimpan alamat.');
+      }
+
+      showShipAlert('<i class="bi bi-check-circle-fill"></i> ' + data.message, 'success');
+
+      if (data.snap_token) {
+        currentSnapToken = data.snap_token;
+      }
+
+      // Enable pay button
+      const payBtn = document.getElementById('btn-snap-trigger');
+      if (payBtn) {
+        payBtn.disabled = false;
+      }
+      // Hide address warning
+      const addrWarn = document.getElementById('address-warning');
+      if (addrWarn) addrWarn.style.display = 'none';
+
+      // After a moment, reload to show saved state
+      setTimeout(() => window.location.reload(), 1200);
+
+    } catch (e) {
+      showShipAlert('<i class="bi bi-exclamation-triangle"></i> ' + e.message, 'error');
+      btnSaveAddr.disabled = false;
+      btnSaveAddr.innerHTML = '<i class="bi bi-check2-circle"></i> Simpan Alamat Pengiriman';
+    }
+  }
+
+  function toggleEditAddress() {
+    const display = document.getElementById('shipping-display');
+    const form = document.getElementById('shipping-form-wrapper');
+    if (display) display.style.display = 'none';
+    if (form) {
+      form.style.display = 'block';
+      loadProvinces();
+    }
+  }
+
+  // ─── Midtrans Payment Logic ───
   const payBtn = document.getElementById('btn-snap-trigger');
   const alertBox = document.getElementById('mt-alert-box');
   let currentSnapToken = @json($snapToken);
@@ -584,7 +1011,7 @@
     showAlert('<i class="bi bi-hourglass-split"></i> Memverifikasi pembayaran Anda...', 'warning');
     if (payBtn) payBtn.disabled = true;
 
-    // Send confirmation to backend
+    // Server akan memverifikasi langsung ke API Midtrans (payload browser tidak dipercaya).
     fetch("{{ route('customer.order.midtrans.success', $order->id) }}", {
       method: 'POST',
       headers: {
@@ -594,17 +1021,76 @@
       },
       body: JSON.stringify({ result: result })
     })
-    .then(res => res.json())
+    .then(async res => {
+      const data = await res.json().catch(() => null);
+      if (!res.ok && res.status !== 202) {
+        throw new Error((data && data.message) ? data.message : 'Gagal memverifikasi pembayaran.');
+      }
+      return data;
+    })
     .then(data => {
-      showAlert('<i class="bi bi-check-circle-fill"></i> Pembayaran Berhasil! Mengalihkan...', 'success');
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
+      if (data && data.is_lunas) {
+        showAlert('<i class="bi bi-check-circle-fill"></i> Pembayaran terverifikasi LUNAS! Mengalihkan...', 'success');
+        setTimeout(() => window.location.reload(), 1200);
+        return;
+      }
+
+      showAlert('<i class="bi bi-hourglass-split"></i> ' + ((data && data.message) || 'Pembayaran belum terkonfirmasi. Kami akan memeriksa ulang.'), 'warning');
+      if (payBtn) payBtn.disabled = false;
+      syncPaymentStatus(true);
     })
     .catch(err => {
       console.error('Success callback error:', err);
-      // Even if client post fails, Webhook will record it
-      window.location.reload();
+      showAlert('<i class="bi bi-exclamation-triangle"></i> ' + err.message + ' Status akan dicek ulang.', 'warning');
+      if (payBtn) payBtn.disabled = false;
+      // Webhook tetap menjadi sumber utama; coba sinkronkan ulang.
+      syncPaymentStatus(true);
+    });
+  }
+
+  function syncPaymentStatus(silent = false) {
+    const syncBtn = document.getElementById('btn-sync-status');
+    if (syncBtn && !silent) {
+      syncBtn.disabled = true;
+      syncBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Memeriksa status...';
+    }
+
+    if (!silent) {
+      showAlert('<i class="bi bi-hourglass-split"></i> Menghubungi Midtrans untuk memeriksa status pembayaran...', 'warning');
+    }
+
+    fetch("{{ route('customer.order.midtrans.sync', $order->id) }}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (syncBtn && !silent) {
+        syncBtn.disabled = false;
+        syncBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Cek / Sinkronkan Status Pembayaran';
+      }
+
+      if (data.is_lunas) {
+        showAlert('<i class="bi bi-check-circle-fill"></i> Pembayaran Terverifikasi LUNAS! Memperbarui halaman...', 'success');
+        setTimeout(() => window.location.reload(), 1500);
+      } else {
+        if (!silent) {
+          showAlert('<i class="bi bi-info-circle"></i> ' + (data.message || 'Pembayaran belum terdeteksi. Silakan selesaikan pembayaran terlebih dahulu.'), 'warning');
+        }
+      }
+    })
+    .catch(err => {
+      if (syncBtn && !silent) {
+        syncBtn.disabled = false;
+        syncBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Cek / Sinkronkan Status Pembayaran';
+      }
+      if (!silent) {
+        showAlert('<i class="bi bi-exclamation-triangle"></i> Gagal mengecek status: ' + err.message, 'error');
+      }
     });
   }
 
@@ -620,8 +1106,22 @@
         handleSnapSuccess(result);
       },
       onPending: function (result) {
-        showAlert('<i class="bi bi-clock-history"></i> Pembayaran sedang diproses. Silakan selesaikan pembayaran sesuai petunjuk.', 'warning');
-        setTimeout(() => window.location.reload(), 2500);
+        let extraInfo = '';
+        if (result && result.va_numbers && result.va_numbers.length > 0) {
+          extraInfo = '<br><strong style="font-size:14px; color:#1e3a8a;">Nomor ' + (result.va_numbers[0].bank || 'Bank').toUpperCase() + ' VA: ' + result.va_numbers[0].va_number + '</strong>';
+        } else if (result && result.bill_key) {
+          extraInfo = '<br><strong style="font-size:14px; color:#1e3a8a;">Biller Code: ' + result.biller_code + ' | Bill Key: ' + result.bill_key + '</strong>';
+        }
+
+        @if(!config('services.midtrans.is_production'))
+        extraInfo += '<br><span style="font-size:12px;">Untuk Sandbox test, bayar nomor di atas via: <a href="https://simulator.sandbox.midtrans.com/" target="_blank" style="color:#2563eb; font-weight:bold; text-decoration:underline;">Midtrans Simulator</a></span>';
+        @endif
+
+        showAlert('<i class="bi bi-clock-history"></i> Instruksi pembayaran dibuat.' + extraInfo + '<br>Setelah Anda membayar, klik tombol <strong>Cek / Sinkronkan Status</strong>.', 'warning');
+        if (payBtn) payBtn.disabled = false;
+
+        // Auto-check setelah 4 detik
+        setTimeout(() => syncPaymentStatus(true), 4000);
       },
       onError: function (result) {
         showAlert('<i class="bi bi-x-circle"></i> Pembayaran gagal atau dibatalkan.', 'error');
@@ -630,6 +1130,8 @@
       onClose: function () {
         // Customer closed modal without paying
         if (payBtn) payBtn.disabled = false;
+        // Check in case payment went through just before closing
+        syncPaymentStatus(true);
       }
     });
   }
@@ -670,6 +1172,34 @@
         showAlert('<i class="bi bi-exclamation-triangle"></i> ' + err.message, 'error');
       });
     });
+  }
+
+  // ─── Cek Ongkir Flat Area Jawa Tengah ───
+  async function checkOngkir(regencyName) {
+    const ongkirRow    = document.getElementById('ongkir-row');
+    const ongkirWarRow = document.getElementById('ongkir-warning-row');
+    const ongkirVal    = document.getElementById('ongkir-val');
+    const ongkirArea   = document.getElementById('ongkir-area');
+    if (!ongkirRow) return;
+
+    try {
+      const res  = await fetch(`{{ url('api/wilayah/shipping-rate') }}?regency=` + encodeURIComponent(regencyName));
+      const data = await res.json();
+
+      if (data.available) {
+        if (ongkirVal)  ongkirVal.textContent  = data.biaya_formatted;
+        if (ongkirArea) ongkirArea.textContent  = '(' + data.area_name + ')';
+        ongkirRow.style.display    = '';
+        if (ongkirWarRow) ongkirWarRow.style.display = 'none';
+      } else {
+        ongkirRow.style.display = 'none';
+        if (ongkirWarRow) ongkirWarRow.style.display = '';
+        // Tampilkan peringatan area tidak terjangkau
+        showAlert('<i class="bi bi-exclamation-triangle-fill"></i> ' + (data.message || 'Area di luar jangkauan pengiriman kami.'), 'error');
+      }
+    } catch (e) {
+      console.warn('Gagal cek ongkir:', e.message);
+    }
   }
 </script>
 @endsection

@@ -35,16 +35,17 @@ class PhaseOneAndTwoTest extends TestCase
      */
     public function test_cart_and_checkout_flow_deducts_stock_and_calculates_server_side(): void
     {
+        $uid = uniqid();
         $category = Category::create([
-            'nama' => 'Advertising',
-            'slug' => 'advertising',
+            'nama' => 'Advertising ' . $uid,
+            'slug' => 'advertising-' . $uid,
             'is_active' => true,
         ]);
 
         $product = Product::create([
             'category_id' => $category->id,
-            'nama' => 'Neon Box Akrilik',
-            'sku' => 'NB-001',
+            'nama' => 'Neon Box Akrilik ' . $uid,
+            'sku' => 'NB-' . strtoupper($uid),
             'harga_default' => 500000,
             'harga_min' => 500000,
             'harga_max' => 1000000,
@@ -53,8 +54,8 @@ class PhaseOneAndTwoTest extends TestCase
         ]);
 
         $customer = User::create([
-            'username' => 'budi_santoso',
-            'email' => 'budi@example.com',
+            'username' => 'budi_' . $uid,
+            'email' => 'budi_' . $uid . '@example.com',
             'password' => bcrypt('password123'),
             'level' => 'customer',
             'user_type' => 'customer',
