@@ -20,4 +20,9 @@ return [
         'email' => (bool) env('ORDER_EMAIL_NOTIFICATIONS', true),
     ],
 
+    'shipping' => [
+        'provider'       => env('SHIPPING_PROVIDER', 'rajaongkir'), // rajaongkir|flat (flat hanya untuk test)
+        'default_weight' => (int) env('SHIPPING_DEFAULT_WEIGHT', 1000),
+    ],
+
 ];

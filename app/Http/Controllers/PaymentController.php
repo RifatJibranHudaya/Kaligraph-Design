@@ -328,16 +328,17 @@ class PaymentController extends Controller
                 $order->stock_deducted = true;
             }
 
-            // Mark receipt as verified
-            $order->payment_status = 'verified';
+            // Mark receipt as verified only if total tagihan is fully paid
+            $isFullyPaid = ($order->grand_total - $order->total_dibayar) <= 0;
+            $order->payment_status = $isFullyPaid ? 'verified' : 'pending';
             $order->payment_verified_by = $authUser->id;
-            $order->payment_verified_at = now();
+            $order->payment_verified_at = $isFullyPaid ? now() : $order->payment_verified_at;
             $order->save();
 
             ActivityLogService::log(
                 'verify_receipt',
                 'pembayaran',
-                "Verifikasi bukti pembayaran untuk Order #{$order->id}",
+                "Verifikasi bukti pembayaran untuk Order #{$order->id}" . ($isFullyPaid ? ' (Lunas)' : ' (Sisa tagihan masih ada)'),
                 $order->id
             );
 
@@ -346,8 +347,12 @@ class PaymentController extends Controller
 
         OrderNotifier::receiptVerified($order->fresh());
 
+        $message = ($order->grand_total - $order->total_dibayar) <= 0
+            ? 'Bukti pembayaran berhasil diverifikasi (Lunas).'
+            : 'Bukti diperiksa, namun sisa tagihan masih Rp ' . number_format($order->sisa_tagihan, 0, ',', '.') . '. Catat pembayaran untuk menandai Lunas.';
+
         return redirect()->route('pembayaran.detail.order', $order->id)
-            ->with('success', 'Bukti pembayaran berhasil diverifikasi.');
+            ->with('success', $message);
     }
 
     public function rejectReceipt(Request $request, Order $order)

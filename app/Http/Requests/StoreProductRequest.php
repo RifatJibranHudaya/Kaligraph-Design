@@ -39,6 +39,8 @@ class StoreProductRequest extends FormRequest
 
     public function rules(): array
     {
+        $isEcommerce = $this->input('tipe_produk') === 'ecommerce';
+
         return [
             'nama'         => 'required|string|max:100',
             'category_id'  => 'nullable|integer|exists:categories,id',
@@ -48,7 +50,7 @@ class StoreProductRequest extends FormRequest
             'harga_max'    => 'nullable|numeric|min:0|max:999999999999',
             'price_per_m2' => 'nullable|numeric|min:0|max:999999999999',
             'min_area_m2'  => 'nullable|numeric|min:0.01|max:9999',
-            'berat_gram'   => 'nullable|integer|min:0|max:99999999',
+            'berat_gram'   => ($isEcommerce ? 'required' : 'nullable') . '|integer|min:' . ($isEcommerce ? '1' : '0') . '|max:99999999',
             'panjang_cm'   => 'nullable|integer|min:0|max:99999',
             'lebar_cm'     => 'nullable|integer|min:0|max:99999',
             'tinggi_cm'    => 'nullable|integer|min:0|max:99999',
@@ -63,13 +65,15 @@ class StoreProductRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nama.required'      => 'Nama produk wajib diisi.',
-            'harga_min.required' => 'Harga minimum (mulai dari) wajib diisi.',
-            'harga_min.numeric'  => 'Harga minimum harus berupa angka.',
-            'foto.image'         => 'File yang diupload harus berupa gambar (JPG, PNG, WebP).',
-            'foto.mimes'         => 'Format foto harus JPEG, PNG, atau WebP.',
-            'foto.max'           => 'Ukuran foto maksimal 3 MB.',
-            'sku.unique'         => 'SKU sudah digunakan produk lain.',
+            'nama.required'       => 'Nama produk wajib diisi.',
+            'harga_min.required'  => 'Harga minimum (mulai dari) wajib diisi.',
+            'harga_min.numeric'   => 'Harga minimum harus berupa angka.',
+            'berat_gram.required' => 'Berat produk (gram) wajib diisi untuk produk e-commerce.',
+            'berat_gram.min'      => 'Berat produk e-commerce minimal 1 gram.',
+            'foto.image'          => 'File yang diupload harus berupa gambar (JPG, PNG, WebP).',
+            'foto.mimes'          => 'Format foto harus JPEG, PNG, atau WebP.',
+            'foto.max'            => 'Ukuran foto maksimal 3 MB.',
+            'sku.unique'          => 'SKU sudah digunakan produk lain.',
         ];
     }
 }

@@ -921,13 +921,57 @@
       <th>Alamat Lengkap</th>
       <td>{{ $order->shipping_detail ?? '-' }}</td>
     </tr>
+    @if($order->shipping_postal_code)
+    <tr>
+      <th>Kode Pos</th>
+      <td>{{ $order->shipping_postal_code }}</td>
+    </tr>
+    @endif
+    @if($order->shipping_courier || $order->shipping_service)
+    <tr>
+      <th>Kurir / Layanan</th>
+      <td>
+        <strong>{{ strtoupper($order->shipping_courier ?? '-') }} {{ $order->shipping_service ?? '' }}</strong>
+        @if($order->shipping_etd)
+          <span style="color:#6b7280; font-size:12px;">(Estimasi {{ $order->shipping_etd }})</span>
+        @endif
+      </td>
+    </tr>
+    @endif
+    @if($order->shipping_weight_gram)
+    <tr>
+      <th>Berat Total Paket</th>
+      <td>{{ number_format($order->shipping_weight_gram, 0, ',', '.') }} gram</td>
+    </tr>
+    @endif
     @if($order->shipping_cost)
     <tr>
       <th>Ongkos Kirim</th>
-      <td><strong>Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</strong></td>
+      <td>
+        <strong>Rp {{ number_format($order->shipping_cost, 0, ',', '.') }}</strong>
+        @if($order->shipping_rate_source)
+          <span style="font-size:11px; color:#6b7280; margin-left:4px;">({{ strtoupper($order->shipping_rate_source) }})</span>
+        @endif
+        @if($order->shipping_locked_at)
+          <span style="display:inline-block; margin-left:6px; padding:2px 8px; background:#d1fae5; color:#065f46; border-radius:999px; font-size:11px; font-weight:700;">
+            🔒 Terkunci
+          </span>
+        @endif
+      </td>
     </tr>
     @endif
   </table>
+
+  @if($order->isShippingLocked() && $order->total_dibayar <= 0 && $order->payment_status !== 'verified' && $order->status !== \App\Models\Order::STATUS_CANCELLED)
+    <div style="margin-bottom:14px;">
+      <form method="POST" action="{{ route('pembayaran.unlock.shipping', $order->id) }}" onsubmit="return confirm('Buka kunci alamat & nonaktifkan transaksi Midtrans lama untuk order ini?')">
+        @csrf
+        <button type="submit" style="padding:8px 14px; background:#fff7ed; border:1px solid #fdba74; color:#c2410c; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">
+          🔓 Buka Kunci Alamat &amp; Hitung Ulang Ongkir
+        </button>
+      </form>
+    </div>
+  @endif
   @else
   <div style="padding:10px; background:#fef3c7; border-radius:8px; color:#92400e; font-size:13px; margin-bottom:14px;">
     <i class="bi bi-exclamation-triangle-fill"></i> Pelanggan belum mengisi alamat pengiriman.
@@ -935,6 +979,12 @@
   @endif
 
   {{-- Form input resi oleh admin --}}
+  @php
+    $selectedResiCourier = $order->kurir ?: strtoupper((string) ($order->shipping_courier ?? ''));
+    if ($selectedResiCourier === 'JNT') { $selectedResiCourier = 'J&T'; }
+    if ($selectedResiCourier === 'SICEPAT') { $selectedResiCourier = 'SiCepat'; }
+    if ($selectedResiCourier === 'ANTERAJA') { $selectedResiCourier = 'AnterAja'; }
+  @endphp
   <div style="background:#f8f7ff; border:1px solid #c4b5fd; border-radius:10px; padding:16px;">
     <div style="font-weight:700; color:#4f46e5; margin-bottom:10px; font-size:14px;">
       <i class="bi bi-box-seam"></i> Input Nomor Resi Pengiriman
@@ -952,19 +1002,18 @@
           <label style="font-size:12px; font-weight:600; color:#374151; display:block; margin-bottom:4px;">Kurir / Jasa Kirim</label>
           <select name="kurir" style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px; font-size:13px;" required>
             <option value="">-- Pilih Kurir --</option>
-            <option value="GoSend" {{ $order->kurir === 'GoSend' ? 'selected' : '' }}>GoSend</option>
-            <option value="GrabExpress" {{ $order->kurir === 'GrabExpress' ? 'selected' : '' }}>GrabExpress</option>
-            <option value="Kurir Toko" {{ $order->kurir === 'Kurir Toko' ? 'selected' : '' }}>Kurir Toko (Antar Sendiri)</option>
-            <option value="JNE" {{ $order->kurir === 'JNE' ? 'selected' : '' }}>JNE</option>
-            <option value="J&T" {{ $order->kurir === 'J&T' ? 'selected' : '' }}>J&T</option>
-            <option value="SiCepat" {{ $order->kurir === 'SiCepat' ? 'selected' : '' }}>SiCepat</option>
-            <option value="Lainnya" {{ $order->kurir === 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+            <option value="JNE" {{ $selectedResiCourier === 'JNE' ? 'selected' : '' }}>JNE</option>
+            <option value="J&T" {{ $selectedResiCourier === 'J&T' ? 'selected' : '' }}>J&T</option>
+            <option value="SiCepat" {{ $selectedResiCourier === 'SiCepat' ? 'selected' : '' }}>SiCepat</option>
+            <option value="AnterAja" {{ $selectedResiCourier === 'AnterAja' ? 'selected' : '' }}>AnterAja</option>
+            <option value="POS" {{ $selectedResiCourier === 'POS' ? 'selected' : '' }}>POS Indonesia</option>
+            <option value="Lainnya" {{ $selectedResiCourier === 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
           </select>
         </div>
         <div>
           <label style="font-size:12px; font-weight:600; color:#374151; display:block; margin-bottom:4px;">Nomor Resi</label>
           <input type="text" name="nomor_resi" value="{{ $order->nomor_resi }}"
-                 placeholder="mis: GOX123456789"
+                 placeholder="mis: JNE123456789"
                  style="width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px; font-size:13px;"
                  required>
         </div>

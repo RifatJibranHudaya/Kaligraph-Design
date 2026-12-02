@@ -48,15 +48,52 @@ class Order extends Model
         'status', 'nama_pelanggan', 'no_hp', 'alamat',
         'shipping_province', 'shipping_regency', 'shipping_district', 'shipping_village', 'shipping_detail',
         'kurir', 'nomor_resi', 'shipping_cost',
+        'shipping_courier', 'shipping_service', 'shipping_etd', 'shipping_weight_gram',
+        'shipping_destination_id', 'shipping_postal_code', 'shipping_rate_source',
+        'shipping_quote_ref', 'shipping_locked_at',
         'receipt_path', 'payment_status', 'payment_method', 'payment_verified_by', 'payment_verified_at',
-        'snap_token', 'midtrans_order_id', 'stock_deducted',
+        'snap_token', 'midtrans_order_id', 'midtrans_attempt', 'stock_deducted',
     ];
 
     protected $casts = [
-        'total'         => 'integer',
-        'shipping_cost' => 'integer',
-        'stock_deducted'=> 'boolean',
+        'total'                => 'integer',
+        'shipping_cost'        => 'integer',
+        'shipping_weight_gram' => 'integer',
+        'shipping_locked_at'   => 'datetime',
+        'payment_verified_at'  => 'datetime',
+        'midtrans_attempt'     => 'integer',
+        'stock_deducted'       => 'boolean',
     ];
+
+    /**
+     * Apakah ongkos kirim sudah dibekukan (snapshot final dan valid > 0).
+     */
+    public function hasFrozenShipping(): bool
+    {
+        return $this->shipping_locked_at !== null && (int) $this->shipping_cost > 0;
+    }
+
+    /**
+     * Apakah alamat dan ongkir sudah dikunci sehingga tidak boleh diubah oleh customer.
+     */
+    public function isShippingLocked(): bool
+    {
+        if ($this->payment_status === 'verified' || $this->is_paid) {
+            return true;
+        }
+
+        if ($this->shipping_locked_at !== null) {
+            return true;
+        }
+
+        if (! empty($this->midtrans_order_id)
+            && $this->status !== self::STATUS_CANCELLED
+            && ! in_array($this->payment_status, ['expired', 'failed'], true)) {
+            return true;
+        }
+
+        return false;
+    }
 
     /**
      * Apakah order ini menggunakan pembayaran Midtrans (e-commerce)?

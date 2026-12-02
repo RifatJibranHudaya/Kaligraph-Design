@@ -17,6 +17,7 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\StatusOrderController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WilayahController;
@@ -40,13 +41,12 @@ Route::post('/katalog/produk/{product}/hitung-dimensi', [LandingController::clas
 // Public Portfolio Page
 Route::get('/portofolio', [LandingController::class, 'portfolio'])->name('portofolio');
 
-// API Wilayah Indonesia (Emsifa Proxy, Local Cache & Fallback)
+// API Wilayah Indonesia (Emsifa Proxy & Fallback Cadangan)
 Route::prefix('api/wilayah')->name('api.wilayah.')->group(function () {
     Route::get('/provinces', [WilayahController::class, 'getProvinces'])->name('provinces');
     Route::get('/regencies/{province}', [WilayahController::class, 'getRegencies'])->name('regencies');
     Route::get('/districts/{regency}', [WilayahController::class, 'getDistricts'])->name('districts');
     Route::get('/villages/{district}', [WilayahController::class, 'getVillages'])->name('villages');
-    Route::get('/shipping-rate', [WilayahController::class, 'getShippingRate'])->name('shipping_rate');
 });
 
 // Alias for order.snap.token
@@ -138,6 +138,7 @@ Route::middleware(['auth:web', 'prevent.back'])->group(function () {
         Route::post('/order/{order}/send-whatsapp', [PaymentController::class, 'sendWhatsapp'])->name('send.whatsapp');
         Route::post('/order/{order}/verify-receipt', [PaymentController::class, 'verifyReceipt'])->name('verify.receipt');
         Route::post('/order/{order}/reject-receipt', [PaymentController::class, 'rejectReceipt'])->name('reject.receipt');
+        Route::post('/order/{order}/unlock-shipping', [MidtransController::class, 'unlockShipping'])->name('unlock.shipping');
     });
 
     // Status Pengerjaan Order
@@ -228,9 +229,19 @@ Route::middleware(['auth:customer', 'prevent.back'])->group(function () {
     // Existing routes
     Route::post('/customer/order/{order}/send-whatsapp', [PaymentController::class, 'sendWhatsapp'])->name('customer.order.send.whatsapp');
 
+    // RajaOngkir Shipping Autocomplete & Quote (Auth + Throttle)
+    Route::get('/customer/shipping/destinations', [ShippingController::class, 'destinations'])
+        ->name('customer.shipping.destinations')
+        ->middleware('throttle:shipping-quote');
+    Route::post('/customer/shipping/quote', [ShippingController::class, 'quote'])
+        ->name('customer.shipping.quote')
+        ->middleware('throttle:shipping-quote');
+
     // Cart Routes
     Route::prefix('customer/cart')->name('cart.')->group(function () {
         Route::get('/', [CartController::class, 'index'])->name('index');
+        Route::post('/shipping-quote', [ShippingController::class, 'cartQuote'])->name('shipping_quote')
+            ->middleware('throttle:shipping-quote');
         Route::post('/add', [CartController::class, 'addItem'])->name('add');
         Route::put('/item/{cartItem}', [CartController::class, 'updateItem'])->name('update');
         Route::delete('/item/{cartItem}', [CartController::class, 'removeItem'])->name('remove');

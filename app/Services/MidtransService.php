@@ -155,11 +155,19 @@ class MidtransService
         }
 
         if ((int) $order->shipping_cost > 0) {
+            $shippingLabel = 'Ongkos Kirim';
+            if (! empty($order->shipping_courier)) {
+                $shippingLabel = Str::limit(
+                    trim('Ongkir ' . strtoupper($order->shipping_courier) . ' ' . ($order->shipping_service ?? '')),
+                    45
+                );
+            }
+
             $items[] = [
                 'id' => 'SHIPPING',
                 'price' => (int) $order->shipping_cost,
                 'quantity' => 1,
-                'name' => 'Ongkos Kirim',
+                'name' => $shippingLabel,
             ];
             $sum += (int) $order->shipping_cost;
         }
@@ -391,10 +399,12 @@ class MidtransService
         $recorded = false;
         $payment = null;
         $lockedOrder = null;
+        $amountAnomaly = null;
 
-        DB::transaction(function () use ($order, $transactionId, $paidAmount, $paymentType, $note, &$recorded, &$payment, &$lockedOrder) {
+        DB::transaction(function () use ($order, $transactionId, $paidAmount, $paymentType, $note, &$recorded, &$payment, &$lockedOrder, &$amountAnomaly) {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
+            $expectedRemaining = max(0, $lockedOrder->grand_total - $lockedOrder->total_dibayar);
 
             if ($transactionId !== '') {
                 $payment = Payment::where('midtrans_transaction_id', $transactionId)->first();
@@ -429,21 +439,65 @@ class MidtransService
                 $lockedOrder->stock_deducted = true;
             }
 
-            $lockedOrder->payment_status = 'verified';
-            $lockedOrder->payment_verified_at = now();
+            $totalDibayar = $lockedOrder->total_dibayar;
+            $grandTotal = $lockedOrder->grand_total;
+            $isFullyPaid = ($grandTotal - $totalDibayar) <= 0;
 
-            if ($lockedOrder->status === Order::STATUS_ORDER) {
+            if ($recorded && $paidAmount > 0 && $paidAmount < $expectedRemaining) {
+                $amountAnomaly = 'underpaid';
+            } elseif ($recorded && $totalDibayar > $grandTotal) {
+                $amountAnomaly = 'overpaid';
+            }
+
+            $lockedOrder->payment_status = $isFullyPaid ? 'verified' : 'pending';
+            $lockedOrder->payment_verified_at = $isFullyPaid ? now() : null;
+
+            if ($isFullyPaid && $lockedOrder->status === Order::STATUS_ORDER) {
                 $lockedOrder->status = Order::STATUS_DIKEMAS;
             }
 
             $lockedOrder->save();
         });
 
+        if ($amountAnomaly === 'underpaid') {
+            Log::warning("Midtrans underpayment detected for Order #{$order->id}", [
+                'paid_amount' => $paidAmount,
+                'grand_total' => $lockedOrder->grand_total,
+                'sisa'        => $lockedOrder->sisa_tagihan,
+            ]);
+            $this->notifyAmountAnomaly($lockedOrder, $paidAmount, 'KURANG BAYAR');
+        } elseif ($amountAnomaly === 'overpaid') {
+            Log::warning("Midtrans overpayment detected for Order #{$order->id}", [
+                'paid_amount'   => $paidAmount,
+                'total_dibayar' => $lockedOrder->total_dibayar,
+                'grand_total'   => $lockedOrder->grand_total,
+            ]);
+            $this->notifyAmountAnomaly($lockedOrder, $paidAmount, 'KELEBIHAN BAYAR (Perlu Cek Refund)');
+        }
+
         return [
             'recorded' => $recorded,
             'payment' => $payment,
             'order' => $lockedOrder ?? $order->fresh(),
         ];
+    }
+
+    private function notifyAmountAnomaly(Order $order, int $paidAmount, string $label): void
+    {
+        try {
+            $telegram = app(TelegramService::class);
+            if ($telegram->isConfigured()) {
+                $telegram->send(
+                    "⚠️ <b>{$label} — Order #{$order->id}</b>\n\n"
+                    . '<b>Nominal Masuk:</b> Rp ' . number_format($paidAmount, 0, ',', '.') . "\n"
+                    . '<b>Grand Total:</b> Rp ' . number_format($order->grand_total, 0, ',', '.') . "\n"
+                    . '<b>Total Dibayar:</b> Rp ' . number_format($order->total_dibayar, 0, ',', '.') . "\n"
+                    . '<b>Sisa Tagihan:</b> Rp ' . number_format($order->sisa_tagihan, 0, ',', '.')
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::debug('Failed sending anomaly telegram alert: ' . $e->getMessage());
+        }
     }
 
     /**

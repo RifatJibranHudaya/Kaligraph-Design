@@ -39,7 +39,10 @@ class UpdateProductRequest extends FormRequest
 
     public function rules(): array
     {
-        $productId = $this->route('product') ? $this->route('product')->id : null;
+        $product = $this->route('product');
+        $productId = $product ? $product->id : null;
+        $tipe = $this->input('tipe_produk', $product?->tipe_produk);
+        $isEcommerce = $tipe === 'ecommerce';
 
         return [
             'nama'         => 'required|string|max:100',
@@ -50,7 +53,7 @@ class UpdateProductRequest extends FormRequest
             'harga_max'    => 'nullable|numeric|min:0|max:999999999999',
             'price_per_m2' => 'nullable|numeric|min:0|max:999999999999',
             'min_area_m2'  => 'nullable|numeric|min:0.01|max:9999',
-            'berat_gram'   => 'nullable|integer|min:0|max:99999999',
+            'berat_gram'   => ($isEcommerce ? 'required' : 'nullable') . '|integer|min:' . ($isEcommerce ? '1' : '0') . '|max:99999999',
             'panjang_cm'   => 'nullable|integer|min:0|max:99999',
             'lebar_cm'     => 'nullable|integer|min:0|max:99999',
             'tinggi_cm'    => 'nullable|integer|min:0|max:99999',
@@ -65,12 +68,14 @@ class UpdateProductRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nama.required'      => 'Nama produk wajib diisi.',
-            'harga_min.required' => 'Harga minimum wajib diisi.',
-            'foto.image'         => 'File yang diupload harus berupa gambar.',
-            'foto.mimes'         => 'Format foto harus JPEG, PNG, atau WebP.',
-            'foto.max'           => 'Ukuran foto maksimal 3 MB.',
-            'sku.unique'         => 'SKU sudah digunakan produk lain.',
+            'nama.required'       => 'Nama produk wajib diisi.',
+            'harga_min.required'  => 'Harga minimum wajib diisi.',
+            'berat_gram.required' => 'Berat produk (gram) wajib diisi untuk produk e-commerce.',
+            'berat_gram.min'      => 'Berat produk e-commerce minimal 1 gram.',
+            'foto.image'          => 'File yang diupload harus berupa gambar.',
+            'foto.mimes'          => 'Format foto harus JPEG, PNG, atau WebP.',
+            'foto.max'            => 'Ukuran foto maksimal 3 MB.',
+            'sku.unique'          => 'SKU sudah digunakan produk lain.',
         ];
     }
 }

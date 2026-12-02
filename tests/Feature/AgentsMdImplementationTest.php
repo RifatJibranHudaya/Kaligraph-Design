@@ -134,14 +134,50 @@ class AgentsMdImplementationTest extends TestCase
     }
 
     /**
-     * 4. Test penolakan wilayah di luar jangkauan dengan HTTP 422 (mencegah ongkir Rp 0 terselubung).
+     * 4. Test seluruh wilayah Indonesia terlayani dengan RajaOngkir (keputusan #1)
+     *    dan Snap Token tetap diblokir jika ongkir belum dikunci (keputusan #3).
      */
     public function test_uncovered_shipping_area_rejected_with_422(): void
     {
+        config([
+            'shop.shipping.provider'        => 'rajaongkir',
+            'services.rajaongkir.key'       => 'test-ro-key',
+            'services.rajaongkir.base_url'  => 'https://rajaongkir.komerce.id/api/v1',
+            'services.rajaongkir.origin_id' => '31555',
+            'services.rajaongkir.couriers'  => ['jne', 'sicepat'],
+        ]);
+
+        Http::fake([
+            'rajaongkir.komerce.id/api/v1/destination/domestic-destination*' => Http::response([
+                'meta' => ['code' => 200, 'status' => 'success'],
+                'data' => [[
+                    'id'               => 68423,
+                    'label'            => 'SENAYAN, KEBAYORAN BARU, JAKARTA SELATAN, DKI JAKARTA, 12190',
+                    'province_name'    => 'DKI JAKARTA',
+                    'city_name'        => 'JAKARTA SELATAN',
+                    'district_name'    => 'KEBAYORAN BARU',
+                    'subdistrict_name' => 'SENAYAN',
+                    'zip_code'         => '12190',
+                ]],
+            ], 200),
+            'rajaongkir.komerce.id/api/v1/calculate/domestic-cost' => Http::response([
+                'meta' => ['code' => 200, 'status' => 'success'],
+                'data' => [[
+                    'code'        => 'jne',
+                    'name'        => 'JNE',
+                    'service'     => 'REG',
+                    'description' => 'Layanan Reguler',
+                    'cost'        => 22000,
+                    'etd'         => '2-3 day',
+                ]],
+            ], 200),
+        ]);
+
         $product = Product::create([
             'nama'          => 'Produk Ready E-Commerce Test',
             'tipe_produk'   => Product::TIPE_ECOMMERCE,
             'stock'         => 10,
+            'berat_gram'    => 1000,
             'harga_default' => 100000,
             'is_active'     => true,
         ]);
@@ -166,25 +202,38 @@ class AgentsMdImplementationTest extends TestCase
 
         $this->actingAs($this->customer, 'customer');
 
-        // Alamat di luar Jawa Tengah yang tercover
-        $response = $this->postJson(route('customer.order.shipping.save', $order->id), [
-            'shipping_province' => 'DKI Jakarta',
-            'shipping_regency'  => 'Jakarta Selatan',
-            'shipping_district' => 'Kebayoran Baru',
-            'shipping_village'  => 'Senayan',
-            'shipping_detail'   => 'Jl. Sudirman No. 1',
-        ]);
-
-        $response->assertStatus(422);
-        $response->assertJsonFragment(['status' => 'error']);
-
-        // Pastikan order tidak tersimpan ongkir 0
-        $order->refresh();
-        $this->assertEquals(0, (int) $order->shipping_cost);
-
-        // Pastikan snap token diblokir
+        // Sebelum ongkir dikunci, snap token wajib diblokir 422
         $snapRes = $this->getJson(route('customer.order.snap.token', $order->id));
         $snapRes->assertStatus(422);
+
+        // Jakarta Selatan kini terlayani via RajaOngkir
+        $destRes = $this->getJson(route('customer.shipping.destinations', ['q' => 'kebayoran baru']));
+        $destRes->assertStatus(200);
+
+        $quoteRes = $this->postJson(route('customer.shipping.quote'), [
+            'destination_id' => '68423',
+            'order_id'       => $order->id,
+        ]);
+        $quoteRes->assertStatus(200);
+        $quoteId = $quoteRes->json('quote_id');
+
+        $response = $this->postJson(route('customer.order.shipping.save', $order->id), [
+            'destination_id'  => '68423',
+            'quote_id'        => $quoteId,
+            'courier'         => 'jne',
+            'service'         => 'REG',
+            'shipping_detail' => 'Jl. Sudirman No. 1, Kebayoran Baru',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonFragment([
+            'status'        => 'success',
+            'shipping_cost' => 22000,
+        ]);
+
+        $order->refresh();
+        $this->assertEquals(22000, (int) $order->shipping_cost);
+        $this->assertNotNull($order->shipping_locked_at);
     }
 
     /**

@@ -377,40 +377,75 @@ class DualProductSubmoduleTest extends TestCase
         $snapRes->assertStatus(422);
         $snapRes->assertJsonFragment(['status' => 'error']);
 
-        // 2. Out of coverage area is rejected with HTTP 422 (no Rp 0 loophole)
-        $uncoveredRes = $this->postJson(route('customer.order.shipping.save', $order->id), [
-            'shipping_province' => 'Jawa Barat',
-            'shipping_regency'  => 'Kota Bandung',
-            'shipping_district' => 'Bandung Kulon',
-            'shipping_village'  => 'Gempol Sari',
-            'shipping_detail'   => 'Jl. Contoh Alamat No. 99 RT 01 RW 02',
+        // 2. Save shipping address across Indonesia (Bandung) via RajaOngkir provider
+        config([
+            'shop.shipping.provider'        => 'rajaongkir',
+            'services.rajaongkir.key'       => 'test-ro-key',
+            'services.rajaongkir.base_url'  => 'https://rajaongkir.komerce.id/api/v1',
+            'services.rajaongkir.origin_id' => '31555',
+            'services.rajaongkir.couriers'  => ['jne', 'sicepat'],
         ]);
-        $uncoveredRes->assertStatus(422);
-        $uncoveredRes->assertJsonFragment(['status' => 'error']);
 
-        // 3. Save shipping address with covered regency (Kota Semarang)
+        \Illuminate\Support\Facades\Http::fake([
+            'rajaongkir.komerce.id/api/v1/calculate/domestic-cost' => \Illuminate\Support\Facades\Http::response([
+                'meta' => ['code' => 200, 'status' => 'success'],
+                'data' => [[
+                    'code'        => 'sicepat',
+                    'name'        => 'SiCepat',
+                    'service'     => 'REG',
+                    'description' => 'Layanan Reguler',
+                    'cost'        => 24000,
+                    'etd'         => '2-3 day',
+                ]],
+            ], 200),
+        ]);
+
+        $bandungDest = \App\Models\ShippingDestination::updateOrCreate(
+            ['rajaongkir_id' => '17500'],
+            [
+                'type'             => 'subdistrict',
+                'province_name'    => 'JAWA BARAT',
+                'city_name'        => 'KOTA BANDUNG',
+                'district_name'    => 'BANDUNG KULON',
+                'subdistrict_name' => 'GEMPOL SARI',
+                'postal_code'      => '40215',
+                'raw_name'         => 'GEMPOL SARI, BANDUNG KULON, KOTA BANDUNG, JAWA BARAT, 40215',
+            ]
+        );
+
+        $quoteRes = $this->postJson(route('customer.shipping.quote'), [
+            'destination_id' => $bandungDest->rajaongkir_id,
+            'order_id'       => $order->id,
+        ]);
+        $quoteRes->assertStatus(200);
+        $quoteId = $quoteRes->json('quote_id');
+
         $shipRes = $this->postJson(route('customer.order.shipping.save', $order->id), [
-            'shipping_province' => 'Jawa Tengah',
-            'shipping_regency'  => 'Kota Semarang',
-            'shipping_district' => 'Semarang Tengah',
-            'shipping_village'  => 'Pandansari',
-            'shipping_detail'   => 'Jl. Pemuda No. 45',
+            'destination_id'  => $bandungDest->rajaongkir_id,
+            'quote_id'        => $quoteId,
+            'courier'         => 'sicepat',
+            'service'         => 'REG',
+            'shipping_detail' => 'Jl. Contoh Alamat No. 99 RT 01 RW 02',
         ]);
         $shipRes->assertStatus(200);
         $shipRes->assertJsonFragment(['status' => 'success']);
 
-        // 4. Verify order address and shipping cost are now updated with covered rate
+        // 3. Verify order address and shipping cost are updated & frozen
         $order->refresh();
-        $this->assertEquals('Jawa Tengah', $order->shipping_province);
-        $this->assertEquals('Kota Semarang', $order->shipping_regency);
-        $this->assertEquals(15000, $order->shipping_cost);
-        $this->assertStringContainsString('Pandansari', $order->alamat);
-        $this->assertStringContainsString('Semarang Tengah', $order->alamat);
+        $this->assertEquals('JAWA BARAT', $order->shipping_province);
+        $this->assertEquals('KOTA BANDUNG', $order->shipping_regency);
+        $this->assertEquals(24000, $order->shipping_cost);
+        $this->assertEquals('sicepat', $order->shipping_courier);
+        $this->assertEquals('REG', $order->shipping_service);
+        $this->assertNotNull($order->shipping_locked_at);
+        $this->assertStringContainsString('GEMPOL SARI', $order->alamat);
+        $this->assertStringContainsString('BANDUNG KULON', $order->alamat);
 
         // Clean up
         $order->items()->delete();
         $order->delete();
         $product->delete();
+        $bandungDest->delete();
         $customer->delete();
     }
 

@@ -186,22 +186,68 @@
       </div>
     @endforeach
 
+    @php
+      $hasEcommerceItems = $cart->items->every(fn($i) => $i->product && $i->product->isEcommerce());
+    @endphp
     <div class="cart-summary">
       <div class="cart-total">
-        <span>Total Belanja</span>
+        <span>Subtotal Produk ({{ number_format($cartWeightGram ?? 1000, 0, ',', '.') }} gram)</span>
         <span class="cart-total-value">Rp {{ number_format($cart->total, 0, ',', '.') }}</span>
       </div>
-      
-      <form action="{{ route('cart.checkout') }}" method="POST" class="checkout-form">
+
+      <form action="{{ route('cart.checkout') }}" method="POST" class="checkout-form" id="cart-checkout-form">
         @csrf
-        <label for="alamat">📍 Alamat Pengiriman (Opsional)</label>
-        <textarea name="alamat" id="alamat" placeholder="Masukkan alamat pengiriman...">{{ old('alamat') }}</textarea>
-        
+
+        @if($hasEcommerceItems)
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:16px; margin-bottom:16px;">
+            <div style="font-weight:700; color:#1e293b; font-size:0.95rem; margin-bottom:10px;">
+              🚚 Tujuan &amp; Ongkos Kirim Nasional (Opsional di Keranjang)
+            </div>
+            <p style="font-size:0.82rem; color:#64748b; margin-bottom:12px;">
+              Anda dapat langsung memilih tujuan &amp; kurir sekarang agar ongkir terkunci saat checkout, atau melengkapinya di halaman pembayaran.
+            </p>
+
+            <div style="position:relative; margin-bottom:12px;">
+              <label for="cart-dest-search">Cari Kecamatan / Kota Tujuan (min. 4 huruf)</label>
+              <input type="text" id="cart-dest-search" placeholder="cth. Demak, Semarang Tengah, Kebayoran..." autocomplete="off"
+                     style="width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.9rem;">
+              <div id="cart-dest-results" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:40; background:#fff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 10px 25px rgba(15,23,42,0.12); max-height:220px; overflow-y:auto; margin-top:4px;"></div>
+            </div>
+
+            <input type="hidden" name="destination_id" id="cart-dest-id" value="{{ old('destination_id') }}">
+            <input type="hidden" name="quote_id" id="cart-quote-id" value="{{ old('quote_id') }}">
+            <input type="hidden" name="courier" id="cart-courier" value="{{ old('courier') }}">
+            <input type="hidden" name="service" id="cart-service" value="{{ old('service') }}">
+
+            <div id="cart-courier-box" style="display:none; margin-bottom:12px;">
+              <label>Pilih Layanan Kurir</label>
+              <div id="cart-courier-list" style="display:grid; gap:8px;"></div>
+            </div>
+
+            <div id="cart-shipping-detail-box" style="display:none;">
+              <label for="shipping_detail">Detail Alamat (Jalan / RT / RW / Patokan) *</label>
+              <textarea name="shipping_detail" id="shipping_detail" placeholder="Jl. Contoh No. 12, RT 01/RW 02...">{{ old('shipping_detail') }}</textarea>
+            </div>
+          </div>
+
+          <div id="cart-ongkir-summary" style="display:none; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed #e2e8f0; margin-bottom:10px; font-size:0.95rem;">
+            <span>Ongkos Kirim (<span id="cart-ongkir-courier-label">-</span>)</span>
+            <strong id="cart-ongkir-val" style="color:#4f46e5;">Rp 0</strong>
+          </div>
+          <div id="cart-grand-summary" style="display:none; justify-content:space-between; align-items:center; padding-bottom:14px; font-size:1.15rem; font-weight:800; color:#0f172a;">
+            <span>Total Tagihan (termasuk Ongkir)</span>
+            <span id="cart-grand-val" style="color:#0064E0;">Rp {{ number_format($cart->total, 0, ',', '.') }}</span>
+          </div>
+        @else
+          <label for="alamat">📍 Alamat Pengiriman (Opsional)</label>
+          <textarea name="alamat" id="alamat" placeholder="Masukkan alamat pengiriman...">{{ old('alamat') }}</textarea>
+        @endif
+
         <label for="keterangan">📝 Catatan Pesanan (Opsional)</label>
         <textarea name="keterangan" id="keterangan" placeholder="Catatan tambahan untuk pesanan Anda..." style="min-height:50px;">{{ old('keterangan') }}</textarea>
-        
+
         <button type="submit" class="btn-checkout" id="checkoutBtn">
-          🛍️ Checkout — Rp {{ number_format($cart->total, 0, ',', '.') }}
+          🛍️ Checkout — <span id="checkout-btn-total">Rp {{ number_format($cart->total, 0, ',', '.') }}</span>
         </button>
       </form>
     </div>
@@ -213,4 +259,128 @@
     </div>
   @endif
 </div>
+@endsection
+
+@section('scripts')
+@if($cart->items->count() > 0 && $cart->items->every(fn($i) => $i->product && $i->product->isEcommerce()))
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const DEST_URL = "{{ route('customer.shipping.destinations') }}";
+  const QUOTE_URL = "{{ route('cart.shipping_quote') }}";
+  const CART_BASE_TOTAL = {{ (int) $cart->total }};
+
+  const searchInp = document.getElementById('cart-dest-search');
+  const resultsBox = document.getElementById('cart-dest-results');
+  const destIdInp = document.getElementById('cart-dest-id');
+  const quoteIdInp = document.getElementById('cart-quote-id');
+  const courierInp = document.getElementById('cart-courier');
+  const serviceInp = document.getElementById('cart-service');
+  const courierBox = document.getElementById('cart-courier-box');
+  const courierList = document.getElementById('cart-courier-list');
+  const detailBox = document.getElementById('cart-shipping-detail-box');
+  const detailInput = document.getElementById('shipping_detail');
+
+  let timer = null;
+  let abortCtrl = null;
+
+  function formatIdr(n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+
+  if (searchInp) {
+    searchInp.addEventListener('input', function () {
+      const q = this.value.trim();
+      clearTimeout(timer);
+      if (q.length < 4) {
+        if (resultsBox) resultsBox.style.display = 'none';
+        return;
+      }
+      timer = setTimeout(async () => {
+        if (abortCtrl) abortCtrl.abort();
+        abortCtrl = new AbortController();
+        resultsBox.style.display = 'block';
+        resultsBox.innerHTML = '<div style="padding:10px 12px; font-size:0.85rem; color:#64748b;">Mencari wilayah...</div>';
+        try {
+          const res = await fetch(DEST_URL + '?q=' + encodeURIComponent(q) + '&limit=10', {
+            headers: { 'Accept': 'application/json' },
+            signal: abortCtrl.signal
+          });
+          const json = await res.json();
+          const items = Array.isArray(json.data) ? json.data : [];
+          if (!res.ok || items.length === 0) {
+            resultsBox.innerHTML = '<div style="padding:10px 12px; font-size:0.85rem; color:#64748b;">' + (json.message || 'Wilayah tidak ditemukan.') + '</div>';
+            return;
+          }
+          resultsBox.innerHTML = '';
+          items.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.style.cssText = 'display:block; width:100%; text-align:left; padding:9px 12px; border:none; border-bottom:1px solid #f1f5f9; background:#fff; cursor:pointer; font-size:0.85rem;';
+            btn.innerHTML = '<strong>' + (item.subdistrict_name || item.district_name || item.city_name) + '</strong> — ' + item.city_name + ', ' + item.province_name;
+            btn.addEventListener('click', () => chooseCartDest(item));
+            resultsBox.appendChild(btn);
+          });
+        } catch (e) {
+          if (e.name !== 'AbortError') {
+            resultsBox.innerHTML = '<div style="padding:10px 12px; font-size:0.85rem; color:#dc2626;">' + e.message + '</div>';
+          }
+        }
+      }, 600);
+    });
+  }
+
+  async function chooseCartDest(item) {
+    resultsBox.style.display = 'none';
+    searchInp.value = item.label;
+    destIdInp.value = item.rajaongkir_id;
+    quoteIdInp.value = '';
+    courierInp.value = '';
+    serviceInp.value = '';
+    detailBox.style.display = 'block';
+    if (detailInput) detailInput.required = true;
+
+    courierBox.style.display = 'block';
+    courierList.innerHTML = '<div style="padding:10px; font-size:0.85rem; color:#64748b;">Menghitung ongkir...</div>';
+
+    try {
+      const res = await fetch(QUOTE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ destination_id: item.rajaongkir_id })
+      });
+      const data = await res.json();
+      if (!res.ok || data.status === 'error') {
+        throw new Error(data.message || 'Tarif sementara tidak tersedia.');
+      }
+
+      quoteIdInp.value = data.quote_id;
+      courierList.innerHTML = '';
+      (data.options || []).forEach((opt, i) => {
+        const lbl = document.createElement('label');
+        lbl.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; cursor:pointer; margin:0; font-size:0.85rem;';
+        lbl.innerHTML = '<span><input type="radio" name="cart_ship_opt" value="' + i + '" style="margin-right:8px;"><strong>' + opt.code.toUpperCase() + ' ' + opt.service + '</strong> (' + (opt.etd || '-') + ')</span><strong style="color:#4f46e5;">' + (opt.cost_formatted || formatIdr(opt.cost)) + '</strong>';
+        lbl.querySelector('input').addEventListener('change', () => {
+          courierInp.value = opt.code;
+          serviceInp.value = opt.service;
+          document.getElementById('cart-ongkir-summary').style.display = 'flex';
+          document.getElementById('cart-grand-summary').style.display = 'flex';
+          document.getElementById('cart-ongkir-courier-label').textContent = opt.code.toUpperCase() + ' ' + opt.service;
+          document.getElementById('cart-ongkir-val').textContent = formatIdr(opt.cost);
+          const grand = CART_BASE_TOTAL + Number(opt.cost);
+          document.getElementById('cart-grand-val').textContent = formatIdr(grand);
+          document.getElementById('checkout-btn-total').textContent = formatIdr(grand);
+        });
+        courierList.appendChild(lbl);
+      });
+    } catch (e) {
+      courierList.innerHTML = '<div style="padding:10px; background:#fef3c7; border-radius:8px; font-size:0.82rem; color:#92400e;">' + e.message + '</div>';
+    }
+  }
+});
+</script>
+@endif
 @endsection

@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ShippingDestination;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -147,21 +148,75 @@ class CartService
 
             // Determine payment method based on product types in cart
             $allEcommerce = collect($stockItems)->every(fn($item) => $item['product']->isEcommerce());
+            $quoteService = app(ShippingQuoteService::class);
+            $weightGram = $quoteService->calculateWeightGram($stockItems);
 
-            // Create Order with server-calculated total
-            $order = Order::create([
+            $shippingFields = [
+                'shipping_weight_gram' => $weightGram,
+                'shipping_cost'        => 0,
+                'alamat'               => $extraData['alamat'] ?? '',
+            ];
+
+            if ($allEcommerce
+                && ! empty($extraData['destination_id'])
+                && ! empty($extraData['quote_id'])
+                && ! empty($extraData['courier'])
+                && ! empty($extraData['service'])
+            ) {
+                $option = $quoteService->resolveOption(
+                    (string) $extraData['quote_id'],
+                    (string) $extraData['destination_id'],
+                    (string) $extraData['courier'],
+                    (string) $extraData['service'],
+                    $user->id
+                );
+
+                $dest = ShippingDestination::where('rajaongkir_id', (string) $extraData['destination_id'])->firstOrFail();
+                $detail = trim((string) ($extraData['shipping_detail'] ?? $extraData['alamat'] ?? ''));
+
+                $fullAddress = implode(', ', array_filter([
+                    $detail,
+                    $dest->subdistrict_name,
+                    $dest->district_name,
+                    $dest->city_name,
+                    $dest->province_name,
+                    $dest->postal_code,
+                ]));
+
+                $shippingFields = [
+                    'shipping_province'       => $dest->province_name,
+                    'shipping_regency'        => $dest->city_name,
+                    'shipping_district'       => $dest->district_name ?: '-',
+                    'shipping_village'        => $dest->subdistrict_name ?: '-',
+                    'shipping_detail'         => $detail,
+                    'shipping_postal_code'    => $dest->postal_code,
+                    'shipping_destination_id' => $dest->rajaongkir_id,
+                    'shipping_courier'        => $option['courier'],
+                    'shipping_service'        => $option['service'],
+                    'shipping_etd'            => $option['etd'],
+                    'shipping_weight_gram'    => $option['weight_gram'],
+                    'shipping_rate_source'    => $option['rate_source'],
+                    'shipping_quote_ref'      => $option['quote_ref'],
+                    'shipping_cost'           => (int) $option['cost'],
+                    'shipping_locked_at'      => now(),
+                    'alamat'                  => $fullAddress,
+                ];
+            }
+
+            // Create Order with server-calculated total + frozen shipping if quoted
+            $order = Order::create(array_merge([
                 'user_id'         => $user->id,
                 'branch_id'       => $extraData['branch_id'] ?? null,
                 'kategori'        => $extraData['kategori'] ?? null,
                 'total'           => $serverTotal,
                 'keterangan'      => $extraData['keterangan'] ?? null,
                 'status'          => Order::STATUS_ORDER,
+                'payment_status'  => 'pending',
                 'stock_deducted'  => true,
                 'payment_method'  => $allEcommerce ? 'midtrans' : 'manual',
                 'nama_pelanggan'  => $user->username,
                 'no_hp'           => $user->phone ?? '',
-                'alamat'          => $extraData['alamat'] ?? '',
-            ]);
+            ], $shippingFields));
 
             // Create Order Items & deduct stock
             foreach ($stockItems as $item) {

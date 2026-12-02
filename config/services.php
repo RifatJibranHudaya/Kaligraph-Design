@@ -46,4 +46,15 @@ return [
         'timeout'    => (int) env('TELEGRAM_TIMEOUT', 5),
     ],
 
+    'rajaongkir' => [
+        'key'         => env('RAJAONGKIR_API_KEY'),
+        'base_url'    => env('RAJAONGKIR_BASE_URL', 'https://rajaongkir.komerce.id/api/v1'),
+        'origin_id'   => env('RAJAONGKIR_ORIGIN_ID'), // subdistrict ID gudang Demak
+        'couriers'    => array_values(array_filter(array_map('trim', explode(',', (string) env('RAJAONGKIR_COURIERS', 'jne,sicepat,jnt,anteraja,pos'))))),
+        'cache_ttl'   => (int) env('RAJAONGKIR_CACHE_TTL', 21600),
+        'timeout'     => (int) env('RAJAONGKIR_TIMEOUT', 10),
+        'daily_quota' => (int) env('RAJAONGKIR_DAILY_QUOTA', 100),
+        'quota_guard' => (int) env('RAJAONGKIR_QUOTA_GUARD', 90), // berhenti di 90%
+    ],
+
 ];

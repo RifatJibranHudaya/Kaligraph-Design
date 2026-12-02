@@ -75,5 +75,17 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('upload', function (Request $request) {
             return Limit::perMinute(15)->by($request->ip());
         });
+
+        RateLimiter::for('shipping-quote', function (Request $request) {
+            $customer = auth('customer')->user() ?: $request->user();
+            $key = $customer ? 'cust:' . $customer->id : $request->ip();
+
+            return Limit::perMinute(20)->by($key)->response(function () {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Permintaan cek ongkos kirim terlalu sering. Mohon tunggu sebentar.',
+                ], 429);
+            });
+        });
     }
 }

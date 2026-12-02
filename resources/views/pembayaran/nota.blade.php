@@ -468,7 +468,7 @@
       <div>
         <div class="signature-title">Kasir / Penerima</div>
         <div class="signature-space"></div>
-        <div class="signature-name">{{ $payment->user ? $payment->user->username : 'Admin Workshop' }}</div>
+        <div class="signature-name">Admin</div>
       </div>
     </div>
 

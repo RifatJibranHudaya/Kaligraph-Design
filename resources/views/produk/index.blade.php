@@ -213,8 +213,8 @@
         </summary>
         <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
           <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="font-size:11px;">Berat (Gram)</label>
-            <input type="text" name="berat_gram" class="form-control rupiah-mask" placeholder="cth. 1.500" value="{{ old('berat_gram') }}">
+            <label class="form-label" id="labelBeratGram" style="font-size:11px;">Berat (Gram)</label>
+            <input type="text" name="berat_gram" id="create_berat_gram" class="form-control rupiah-mask" placeholder="cth. 1.500" value="{{ old('berat_gram') }}">
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" style="font-size:11px;">P (cm)</label>
@@ -485,7 +485,7 @@
           </summary>
           <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
             <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label" style="font-size:11px;">Berat (Gram)</label>
+              <label class="form-label" id="editLabelBeratGram" style="font-size:11px;">Berat (Gram)</label>
               <input type="text" name="berat_gram" id="edit_berat_gram" class="form-control rupiah-mask" placeholder="cth. 1.500">
             </div>
             <div class="form-group" style="margin-bottom:0;">
@@ -640,6 +640,16 @@ function selectProductType(type) {
     boxSpecs.open = isEc; // Buka otomatis untuk e-commerce, tutup untuk kustom
   }
 
+  const beratInput = document.getElementById('create_berat_gram');
+  const beratLabel = document.getElementById('labelBeratGram');
+  if (beratInput) {
+    beratInput.required = isEc;
+    if (isEc && !beratInput.value) beratInput.value = '1.000';
+  }
+  if (beratLabel) {
+    beratLabel.innerText = isEc ? 'Berat (Gram) *' : 'Berat (Gram)';
+  }
+
   if (isEc) {
     document.getElementById('calculatorFields').style.display = 'none';
     document.getElementById('groupHargaMax').style.display = 'none';
@@ -659,6 +669,15 @@ function toggleEditEcommerceFields(type) {
   const editSpecs = document.getElementById('editBoxSpecsShipping');
   if (editSpecs && isEc) {
     editSpecs.open = true;
+  }
+
+  const editBeratInput = document.getElementById('edit_berat_gram');
+  const editBeratLabel = document.getElementById('editLabelBeratGram');
+  if (editBeratInput) {
+    editBeratInput.required = isEc;
+  }
+  if (editBeratLabel) {
+    editBeratLabel.innerText = isEc ? 'Berat (Gram) *' : 'Berat (Gram)';
   }
 
   if (isEc) {
