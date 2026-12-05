@@ -111,12 +111,12 @@
               <td>
                 <div style="display:flex; gap:6px;">
                   <button type="button" class="btn btn-sm btn-secondary" title="Edit Pelanggan" onclick="openEditPelangganModal({{ $c->id }}, '{{ addslashes($c->username) }}', '{{ addslashes($c->email) }}', '{{ addslashes($c->phone ?? '') }}')">
-                    ✏️
+                    <i class="bi bi-pencil-square"></i>
                   </button>
                   <form method="POST" action="{{ route('pelanggan.destroy', $c->id) }}" onsubmit="return confirm('Hapus akun pelanggan {{ $c->username }}? Seluruh riwayat order akan terpengaruh.')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus Pelanggan">🗑️</button>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus Pelanggan"><i class="bi bi-trash3"></i></button>
                   </form>
                 </div>
               </td>
@@ -139,7 +139,7 @@
   <div class="card modal-scroll-container" style="width:100%; max-width:480px; background:var(--bg-card); margin:0; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">
     <div class="card-header" style="margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
       <h3 class="card-title">Edit Data Pelanggan</h3>
-      <button type="button" onclick="closeEditPelangganModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);">✕</button>
+      <button type="button" onclick="closeEditPelangganModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <form id="editPelangganForm" method="POST" action="" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
       @csrf

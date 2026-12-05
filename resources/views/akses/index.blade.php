@@ -48,7 +48,7 @@
           </div>
           <div>
             <span class="badge {{ \App\Helpers\FormatHelper::levelBadgeClass($user->level) }}">
-              {{ $user->levelLabel() }}
+              <i class="bi {{ $user->levelIconClass() }}" style="margin-right:4px;"></i> {{ $user->levelLabel() }}
             </span>
           </div>
         </div>

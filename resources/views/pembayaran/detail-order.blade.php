@@ -1195,17 +1195,17 @@
                   <form method="POST" action="{{ route('pembayaran.verify.receipt', $order->id) }}" style="display:inline;">
                     @csrf
                     <button type="submit" class="btn-icon" style="background:#22c55e;color:#fff;border:none;" title="Verifikasi" onclick="return confirm('Verifikasi bukti ini?')">
-                      ✓ Verif
+                      <i class="bi bi-check-lg"></i> Verif
                     </button>
                   </form>
                   <form method="POST" action="{{ route('pembayaran.reject.receipt', $order->id) }}" style="display:inline;">
                     @csrf
                     <button type="submit" class="btn-icon danger" title="Tolak" onclick="return confirm('Tolak bukti ini?')">
-                      ✕ Tolak
+                      <i class="bi bi-x-lg"></i> Tolak
                     </button>
                   </form>
                 @elseif(($order->payment_status ?? null) === 'verified')
-                  <span style="font-size:12px; font-weight:700; color:#065f46;">✓ Verified</span>
+                  <span style="font-size:12px; font-weight:700; color:#065f46;"><i class="bi bi-check-circle-fill"></i> Verified</span>
                 @else
                   <span style="font-size:12px; color:var(--text-muted);">Ditolak</span>
                 @endif
@@ -1256,7 +1256,7 @@
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="btn-icon danger" title="Hapus Pembayaran">
-                    🗑️
+                    <i class="bi bi-trash3"></i>
                   </button>
                 </form>
               </div>
@@ -1282,7 +1282,7 @@
   <div class="ticket-modal">
     <div class="ticket-modal-header">
       <h3>Catat Pembayaran Baru</h3>
-      <button type="button" class="ticket-modal-close" onclick="closeModal('catatBayarModal')">✕</button>
+      <button type="button" class="ticket-modal-close" onclick="closeModal('catatBayarModal')" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <div class="ticket-modal-body">
       <form method="POST" action="{{ route('pembayaran.store') }}" enctype="multipart/form-data">
@@ -1379,7 +1379,7 @@
   <div class="ticket-modal">
     <div class="ticket-modal-header">
       <h3>Kirim Nota ke WhatsApp</h3>
-      <button type="button" class="ticket-modal-close" onclick="closeModal('sendWaModal')">✕</button>
+      <button type="button" class="ticket-modal-close" onclick="closeModal('sendWaModal')" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <div class="ticket-modal-body">
       <form method="POST" action="{{ route('pembayaran.send.whatsapp', $order->id) }}">
@@ -1419,14 +1419,14 @@
               Nota berhasil disiapkan!
             </div>
             <a href="{{ session('wa_url') }}" target="_blank" class="wa-button" style="padding: 10px 20px; font-size: 14px;">
-              💬 Buka WhatsApp Sekarang
+              <i class="bi bi-whatsapp"></i> Buka WhatsApp Sekarang
             </a>
           </div>
         @endif
 
         <div style="display: flex; gap: 10px;">
           <button type="button" class="btn btn-secondary" onclick="closeModal('sendWaModal')" style="flex: 1;">Batal</button>
-          <button type="submit" class="btn btn-primary" style="flex: 1;">💬 Kirim ke WhatsApp</button>
+          <button type="submit" class="btn btn-primary" style="flex: 1;"><i class="bi bi-whatsapp"></i> Kirim ke WhatsApp</button>
         </div>
       </form>
     </div>
@@ -1563,7 +1563,7 @@
         adminCheckBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Cek Status Midtrans';
 
         const msg = [
-          '📦 Status Pembayaran Midtrans',
+          'Status Pembayaran Midtrans',
           '─────────────────────────',
           `Order ID    : #${data.order_id}`,
           `Metode      : ${data.payment_method}`,
@@ -1572,7 +1572,7 @@
           `Sudah Bayar : Rp ${Number(data.total_dibayar).toLocaleString('id-ID')}`,
           `Sisa        : Rp ${Number(data.sisa_tagihan).toLocaleString('id-ID')}`,
           `Snap Token  : ${data.snap_token}`,
-          `Lunas       : ${data.is_lunas ? '✅ Ya' : '❌ Belum'}`,
+          `Lunas       : ${data.is_lunas ? 'Ya' : 'Belum'}`,
         ].join('\n');
 
         alert(msg);

@@ -1109,7 +1109,7 @@
             <i class="bi bi-people-fill icon"></i>
             <span>Manajemen User</span>
           </div>
-          <span class="menu-group-arrow">▼</span>
+          <i class="bi bi-chevron-down menu-group-arrow"></i>
         </div>
         <ul class="submenu-list">
           <li class="submenu-item">
@@ -1134,7 +1134,7 @@
             <i class="bi bi-shield-lock-fill icon"></i>
             <span>Kelola Akses</span>
           </div>
-          <span class="menu-group-arrow">▼</span>
+          <i class="bi bi-chevron-down menu-group-arrow"></i>
         </div>
         <ul class="submenu-list">
           <li class="submenu-item">
@@ -1215,13 +1215,15 @@
     <main class="content-area">
       @if(session('success'))
         <div class="alert alert-success">
-          {{ session('success') }}
+          <i class="bi bi-check-circle-fill"></i>
+          <span>{{ session('success') }}</span>
         </div>
       @endif
 
       @if(session('error'))
         <div class="alert alert-error">
-          {{ session('error') }}
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span>{{ session('error') }}</span>
         </div>
       @endif
 

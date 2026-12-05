@@ -179,7 +179,7 @@
     </div>
 
     <a href="{{ \App\Helpers\FormatHelper::whatsappUrl() }}" target="_blank" class="btn-test-wa" id="testWaBtn">
-      <span>💬</span> Uji Chat WhatsApp Sekarang
+      <i class="bi bi-whatsapp"></i> Uji Chat WhatsApp Sekarang
     </a>
 
     <div class="module-list">

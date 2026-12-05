@@ -393,19 +393,19 @@
       <!-- Feature reassurance row below hero photo -->
       <div class="pdp-reassurance-grid">
         <div class="reassurance-chip">
-          <span>✓</span>
+          <i class="bi bi-check-circle-fill" style="color:var(--primary);"></i>
           <span>Garansi 12 Bln</span>
         </div>
         <div class="reassurance-chip">
-          <span>✓</span>
+          <i class="bi bi-check-circle-fill" style="color:var(--primary);"></i>
           <span>Custom Desain</span>
         </div>
         <div class="reassurance-chip">
-          <span>✓</span>
+          <i class="bi bi-check-circle-fill" style="color:var(--primary);"></i>
           <span>Kirim Nasional</span>
         </div>
         <div class="reassurance-chip">
-          <span>✓</span>
+          <i class="bi bi-check-circle-fill" style="color:var(--primary);"></i>
           <span>Teknisi Pasang</span>
         </div>
       </div>
@@ -419,11 +419,11 @@
         </div>
         @if($product->isEcommerce())
           <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; border-radius:20px; font-size:11px; font-weight:700;">
-            🛒 E-Commerce (Ready Stock)
+            <i class="bi bi-cart3"></i> E-Commerce (Ready Stock)
           </span>
         @else
           <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; border-radius:20px; font-size:11px; font-weight:700;">
-            📱 Pesanan Kustom (Konsultasi WA)
+            <i class="bi bi-whatsapp"></i> Pesanan Kustom (Konsultasi WA)
           </span>
         @endif
       </div>
@@ -440,9 +440,9 @@
         @if($product->isEcommerce())
           <div style="margin-top:6px; font-size:12px;">
             @if($product->stock > 0)
-              <span style="color:#059669; font-weight:700;">✓ Stok Tersedia: {{ $product->stock }} pcs</span>
+              <span style="color:#059669; font-weight:700;"><i class="bi bi-check-circle-fill"></i> Stok Tersedia: {{ $product->stock }} pcs</span>
             @else
-              <span style="color:#dc2626; font-weight:700;">✕ Stok Habis (Out of Stock)</span>
+              <span style="color:#dc2626; font-weight:700;"><i class="bi bi-x-circle-fill"></i> Stok Habis (Out of Stock)</span>
             @endif
             @if($product->sku)
               <span style="color:var(--text-muted); margin-left:8px;">SKU: {{ $product->sku }}</span>
@@ -477,7 +477,8 @@
         <div class="calculator-card" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 20px; margin-bottom:24px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <div style="font-size:13px; font-weight:800; color:var(--ink-deep); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
-              <span>📐 Kalkulator Dimensi P × L</span>
+              <i class="bi bi-rulers" style="color:var(--primary);"></i>
+              <span>Kalkulator Dimensi P × L</span>
             </div>
             @if($product->price_per_m2 > 0)
               <span style="font-size:12px; font-weight:700; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:6px;">
@@ -535,7 +536,7 @@
 
             <!-- Tombol 1: Beli Langsung via Midtrans -->
             <button type="button" id="btn-midtrans-pay" class="btn-buy-rail" style="background: linear-gradient(135deg, #4f46e5, #4338ca); border: none; cursor: pointer; width: 100%; justify-content: center; font-size: 15px; font-weight: 800; margin-bottom: 8px; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35); transition: all 0.2s;">
-              ⚡ Bayar Sekarang via Midtrans
+              <i class="bi bi-lightning-charge-fill"></i> Bayar Sekarang via Midtrans
             </button>
             <div style="font-size: 11.5px; text-align: center; color: var(--text-muted); margin-top: 2px; margin-bottom: 12px;">
               QRIS, GoPay, Transfer Bank (Virtual Account) & E-Wallet
@@ -544,17 +545,19 @@
           </div>
         @else
           <div style="padding: 14px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; color: #dc2626; font-weight: 700; text-align: center; margin-top: 18px;">
-            ⚠️ Maaf, Stok Produk Ini Sedang Habis
+            <i class="bi bi-exclamation-triangle-fill"></i> Maaf, Stok Produk Ini Sedang Habis
           </div>
         @endif
 
         <a href="{{ \App\Helpers\FormatHelper::whatsappUrl('Halo Kafa Advertising, saya ingin tanya produk ready stock ' . $product->nama . ' (SKU: ' . ($product->sku ?? '-') . ')') }}" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; padding: 10px 16px; border: 1.5px solid #22c55e; color: #15803d; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 13px; transition: all 0.2s;">
-          <span>💬 Tanya Penjual via WhatsApp</span>
+          <i class="bi bi-chat-dots-fill"></i>
+          <span>Tanya Penjual via WhatsApp</span>
         </a>
       @else
         <!-- Pesanan Kustom WA Button -->
         <a id="btn-custom-wa-order" href="{{ \App\Helpers\FormatHelper::whatsappUrl('Halo Kafa Advertising, saya berminat konsultasi & memesan produk custom ' . $product->nama . ' (Estimasi: ' . $product->harga_display . ')') }}" target="_blank" class="btn-buy-rail" style="background: linear-gradient(135deg, #059669, #047857); margin-top: 20px;">
-          <span>📱 Konsultasi & Pesan via WhatsApp</span>
+          <i class="bi bi-whatsapp"></i>
+          <span>Konsultasi & Pesan via WhatsApp</span>
         </a>
       @endif
     </div>
@@ -687,7 +690,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const qty = parseInt(qtyInput ? qtyInput.value : 1) || 1;
       const originalText = btnMidtrans.innerHTML;
       btnMidtrans.disabled = true;
-      btnMidtrans.innerHTML = '<span style="display:inline-block;animation:spin 1s linear infinite;margin-right:6px;">⏳</span> Menyiapkan Midtrans...';
+      btnMidtrans.innerHTML = '<i class="bi bi-hourglass-split" style="margin-right:6px;"></i> Menyiapkan Midtrans...';
       
       if (alertBox) {
         alertBox.style.display = 'none';

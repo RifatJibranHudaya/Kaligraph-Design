@@ -127,6 +127,6 @@ class CustomerController extends Controller
             'phone' => $validated['phone'] ?? $user->phone,
         ]);
 
-        return redirect()->route('customer.dashboard')->with('success', '✅ Profil berhasil diperbarui!');
+        return redirect()->route('customer.dashboard')->with('success', 'Profil berhasil diperbarui!');
     }
 }

@@ -77,15 +77,15 @@
 <!-- Sub-Modul Filter Tabs -->
 <div class="product-submod-tabs">
   <a href="{{ route('produk.index') }}" class="submod-tab-btn {{ $currentTab === 'semua' ? 'active' : '' }}">
-    <span>📋 Semua Produk</span>
+    <span><i class="bi bi-card-list" style="margin-right:4px;"></i> Semua Produk</span>
     <span class="submod-badge">{{ $counts['semua'] }}</span>
   </a>
   <a href="{{ route('produk.index', ['tab' => 'custom_wa']) }}" class="submod-tab-btn {{ $currentTab === 'custom_wa' ? 'active' : '' }}">
-    <span>📱 Sub-Modul: Pesanan Kustom (Hubungi WA)</span>
+    <span><i class="bi bi-whatsapp" style="margin-right:4px;"></i> Sub-Modul: Pesanan Kustom (Hubungi WA)</span>
     <span class="submod-badge">{{ $counts['custom_wa'] }}</span>
   </a>
   <a href="{{ route('produk.index', ['tab' => 'ecommerce']) }}" class="submod-tab-btn {{ $currentTab === 'ecommerce' ? 'active' : '' }}">
-    <span>🛒 Sub-Modul: E-Commerce Ready Stock</span>
+    <span><i class="bi bi-cart3" style="margin-right:4px;"></i> Sub-Modul: E-Commerce Ready Stock</span>
     <span class="submod-badge">{{ $counts['ecommerce'] }}</span>
   </a>
 </div>
@@ -106,7 +106,7 @@
           <label class="type-radio-card selected" id="radioLabelWa" onclick="selectProductType('custom_wa')">
             <input type="radio" name="tipe_produk" value="custom_wa" id="radioTypeWa" checked style="display:none;">
             <div style="font-weight:700; color:#059669; font-size:13px; display:flex; align-items:center; gap:6px;">
-              <span>📱 Pesanan Kustom</span>
+              <i class="bi bi-whatsapp"></i> <span>Pesanan Kustom</span>
             </div>
             <div style="font-size:11px; color:var(--text-muted); margin-top:3px; line-height:1.3;">
               Konsultasi ukuran & pesan via WhatsApp
@@ -115,7 +115,7 @@
           <label class="type-radio-card" id="radioLabelEc" onclick="selectProductType('ecommerce')">
             <input type="radio" name="tipe_produk" value="ecommerce" id="radioTypeEc" style="display:none;">
             <div style="font-weight:700; color:#2563eb; font-size:13px; display:flex; align-items:center; gap:6px;">
-              <span>🛒 E-Commerce</span>
+              <i class="bi bi-cart3"></i> <span>E-Commerce</span>
             </div>
             <div style="font-size:11px; color:var(--text-muted); margin-top:3px; line-height:1.3;">
               Ready stock, masuk keranjang & checkout
@@ -208,7 +208,7 @@
       <!-- Spesifikasi Fisik & Pengiriman (Opsional) -->
       <details id="boxSpecsShipping" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:16px;">
         <summary style="font-weight:700; cursor:pointer; color:var(--text-main); font-size:12.5px; user-select:none; display:flex; justify-content:space-between; align-items:center;">
-          <span>📦 Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
+          <span><i class="bi bi-box-seam" style="margin-right:4px;"></i> Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
           <span style="font-size:11px; font-weight:normal; color:var(--text-muted);">(Klik untuk buka/tutup)</span>
         </summary>
         <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
@@ -297,14 +297,14 @@
                 <div style="display:flex; gap:6px; align-items:center; margin-top:4px; flex-wrap:wrap;">
                   @if($p->isEcommerce())
                     <span class="badge badge-ecommerce" style="font-size:10px; padding:2px 6px; font-weight:700;">
-                      🛒 E-Commerce
+                      <i class="bi bi-cart3" style="margin-right:3px;"></i> E-Commerce
                     </span>
                     @if($p->sku)
                       <span style="font-size:10.5px; color:var(--text-muted); font-family:monospace;">{{ $p->sku }}</span>
                     @endif
                   @else
                     <span class="badge badge-custom-wa" style="font-size:10px; padding:2px 6px; font-weight:700;">
-                      📱 Hubungi WA
+                      <i class="bi bi-whatsapp" style="margin-right:3px;"></i> Hubungi WA
                     </span>
                   @endif
 
@@ -323,11 +323,11 @@
                   <div style="margin-top:4px;">
                     @if($p->stock > 0)
                       <span class="badge badge-success" style="font-size:11px; cursor:pointer;" onclick="openStockModal({{ $p->id }}, '{{ addslashes($p->nama) }}', {{ $p->stock }})" title="Klik untuk sesuaikan stok">
-                        Stok: {{ $p->stock }} pcs ✎
+                        Stok: {{ $p->stock }} pcs <i class="bi bi-pencil" style="margin-left:3px;"></i>
                       </span>
                     @else
                       <span class="badge badge-danger" style="font-size:11px; cursor:pointer;" onclick="openStockModal({{ $p->id }}, '{{ addslashes($p->nama) }}', {{ $p->stock }})" title="Klik untuk tambah stok">
-                        Stok Habis ✎
+                        Stok Habis <i class="bi bi-pencil" style="margin-left:3px;"></i>
                       </span>
                     @endif
                   </div>
@@ -348,12 +348,12 @@
               <td>
                 <div style="display:flex; gap:6px;">
                   <button type="button" class="btn btn-sm btn-secondary" onclick="openEditModalById({{ $p->id }})" title="Edit Produk">
-                    ✏️
+                    <i class="bi bi-pencil-square"></i>
                   </button>
                   <form method="POST" action="{{ route('produk.destroy', $p->id) }}" onsubmit="return confirm('Hapus produk {{ $p->nama }}?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus Produk">🗑️</button>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus Produk"><i class="bi bi-trash3"></i></button>
                   </form>
                 </div>
               </td>
@@ -386,7 +386,7 @@
   <div class="card modal-scroll-container" style="width:100%; max-width:560px; background:var(--bg-card); margin:0; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">
     <div class="card-header" style="margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
       <h3 class="card-title">Edit Produk</h3>
-      <button type="button" onclick="closeEditProductModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);">✕</button>
+      <button type="button" onclick="closeEditProductModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <form id="editProductForm" method="POST" action="" enctype="multipart/form-data" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
       @csrf
@@ -397,8 +397,8 @@
         <div class="form-group">
           <label class="form-label" style="font-weight:700;">Sub-Modul Produk *</label>
           <select name="tipe_produk" id="edit_tipe_produk" class="form-control" onchange="toggleEditEcommerceFields(this.value)">
-            <option value="custom_wa">📱 Sub-Modul 1: Pesanan Kustom (Hubungi WA)</option>
-            <option value="ecommerce">🛒 Sub-Modul 2: E-Commerce Ready Stock (Keranjang Belanja)</option>
+            <option value="custom_wa">Sub-Modul 1: Pesanan Kustom (Hubungi WA)</option>
+            <option value="ecommerce">Sub-Modul 2: E-Commerce Ready Stock (Keranjang Belanja)</option>
           </select>
         </div>
 
@@ -480,7 +480,7 @@
         <!-- Spesifikasi Fisik & Pengiriman Edit (Opsional) -->
         <details id="editBoxSpecsShipping" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:16px;">
           <summary style="font-weight:700; cursor:pointer; color:var(--text-main); font-size:12.5px; user-select:none; display:flex; justify-content:space-between; align-items:center;">
-            <span>📦 Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
+            <span><i class="bi bi-box-seam" style="margin-right:4px;"></i> Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
             <span style="font-size:11px; font-weight:normal; color:var(--text-muted);">(Klik untuk buka/tutup)</span>
           </summary>
           <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
@@ -522,7 +522,7 @@
   <div class="card" style="width:100%; max-width:420px; background:var(--bg-card); margin:0; border-radius:20px;">
     <div class="card-header" style="margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
       <h3 class="card-title">Penyesuaian Stok</h3>
-      <button type="button" onclick="closeStockModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);">✕</button>
+      <button type="button" onclick="closeStockModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <form id="stockAdjustForm" method="POST" action="">
       @csrf

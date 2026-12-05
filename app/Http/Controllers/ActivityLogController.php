@@ -125,7 +125,7 @@ class ActivityLogController extends Controller
 
         ActivityLogService::log('archive_logs', 'activity_log', "Log diarsipkan ke CSV: {$archived} baris disimpan, sisa DB dibersihkan.");
 
-        return back()->with('success', "✅ Berhasil mengarsipkan {$archived} baris log ke file CSV. Database telah dibersihkan.");
+        return back()->with('success', "Berhasil mengarsipkan {$archived} baris log ke file CSV. Database telah dibersihkan.");
     }
 
     /** Hapus semua log (truncate) */

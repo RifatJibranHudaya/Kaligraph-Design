@@ -124,13 +124,13 @@
               </td>
               <td>
                 <div style="display:flex; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditPortfolioModal({{ $p->id }}, '{{ addslashes($p->nama) }}', '{{ $p->category_id ?? '' }}', '{{ addslashes($p->client ?? '') }}', '{{ addslashes($p->lokasi ?? '') }}', '{{ addslashes($p->tahun ?? '') }}', '{{ addslashes($p->deskripsi ?? '') }}', '{{ $p->foto_url ?? '' }}')">
-                    ✏️
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditPortfolioModal({{ $p->id }}, '{{ addslashes($p->nama) }}', '{{ $p->category_id ?? '' }}', '{{ addslashes($p->client ?? '') }}', '{{ addslashes($p->lokasi ?? '') }}', '{{ addslashes($p->tahun ?? '') }}', '{{ addslashes($p->deskripsi ?? '') }}', '{{ $p->foto_url ?? '' }}')" title="Edit Portofolio">
+                    <i class="bi bi-pencil-square"></i>
                   </button>
                   <form method="POST" action="{{ route('portfolio.destroy', $p->id) }}" onsubmit="return confirm('Hapus portofolio {{ $p->nama }}?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus Portofolio"><i class="bi bi-trash3"></i></button>
                   </form>
                 </div>
               </td>
@@ -153,7 +153,7 @@
   <div class="card modal-scroll-container" style="width:100%; max-width:540px; background:var(--bg-card); margin:0; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">
     <div class="card-header" style="margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
       <h3 class="card-title">Edit Portofolio</h3>
-      <button type="button" onclick="closeEditPortfolioModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);">✕</button>
+      <button type="button" onclick="closeEditPortfolioModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <form id="editPortfolioForm" method="POST" action="" enctype="multipart/form-data" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
       @csrf

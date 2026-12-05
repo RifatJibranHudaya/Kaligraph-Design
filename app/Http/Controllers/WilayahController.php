@@ -144,8 +144,8 @@ class WilayahController extends Controller
     }
 
     /**
-     * Cek ongkos kirim flat berdasarkan nama kabupaten/kota.
-     * Hanya melayani area Jawa Tengah: Demak, Semarang, Grobogan, Kudus, Jepara.
+     * Cek ongkos kirim berdasarkan nama kabupaten/kota (seluruh Indonesia).
+     * Area lokal Jawa Tengah memakai tarif flat khusus; area lain memakai tarif nasional default.
      */
     public function getShippingRate(\Illuminate\Http\Request $request): JsonResponse
     {
@@ -155,7 +155,7 @@ class WilayahController extends Controller
             return response()->json(['available' => false, 'message' => 'Nama kabupaten/kota diperlukan.'], 400);
         }
 
-        // Daftar ongkir flat (fallback jika tabel belum ada)
+        // Daftar ongkir flat lokal (fallback jika tabel belum ada)
         $flatRates = [
             'KOTA SEMARANG'       => ['area_name' => 'Kota Semarang',     'biaya_kirim' => 15000],
             'KABUPATEN SEMARANG'  => ['area_name' => 'Kabupaten Semarang','biaya_kirim' => 20000],
@@ -168,42 +168,43 @@ class WilayahController extends Controller
         // Prioritaskan master tarif di database (dapat diubah admin).
         if (\Illuminate\Support\Facades\Schema::hasTable('shipping_rates')) {
             try {
-                $dbRate = \App\Models\ShippingRate::findByRegencyName($regencyName);
-                if ($dbRate) {
-                    return response()->json([
-                        'available'       => true,
-                        'area_name'       => $dbRate->area_name,
-                        'biaya_kirim'     => (int) $dbRate->biaya_kirim,
-                        'biaya_formatted' => 'Rp ' . number_format($dbRate->biaya_kirim, 0, ',', '.'),
-                    ]);
-                }
+                $resolved = \App\Models\ShippingRate::resolveForRegency($regencyName);
+
+                return response()->json([
+                    'available'       => true,
+                    'is_local'        => $resolved['is_local'],
+                    'area_name'       => $resolved['area_name'],
+                    'biaya_kirim'     => $resolved['biaya_kirim'],
+                    'biaya_formatted' => 'Rp ' . number_format($resolved['biaya_kirim'], 0, ',', '.'),
+                ]);
             } catch (\Throwable $e) {
                 Log::warning('ShippingRate DB lookup failed: ' . $e->getMessage());
             }
         }
 
-        // Fallback hanya jika tabel/master tarif belum tersedia.
+        // Fallback jika tabel belum tersedia: cek flatRates lokal lalu tarif nasional default.
         $upper = strtoupper($regencyName);
-        $found = null;
         foreach ($flatRates as $keyword => $rate) {
             if (str_contains($upper, $keyword) || str_contains($keyword, $upper)) {
-                $found = $rate;
-                break;
+                return response()->json([
+                    'available'       => true,
+                    'is_local'        => true,
+                    'area_name'       => $rate['area_name'],
+                    'biaya_kirim'     => $rate['biaya_kirim'],
+                    'biaya_formatted' => 'Rp ' . number_format($rate['biaya_kirim'], 0, ',', '.'),
+                ]);
             }
         }
 
-        if ($found) {
-            return response()->json([
-                'available'   => true,
-                'area_name'   => $found['area_name'],
-                'biaya_kirim' => $found['biaya_kirim'],
-                'biaya_formatted' => 'Rp ' . number_format($found['biaya_kirim'], 0, ',', '.'),
-            ]);
-        }
+        $defaultCost = max(1, (int) config('shop.default_shipping_cost', 35000));
+        $defaultArea = trim((string) config('shop.default_shipping_area', 'Pengiriman Nasional'));
 
         return response()->json([
-            'available' => false,
-            'message'   => "Area \"{$regencyName}\" di luar jangkauan pengiriman kami.",
+            'available'       => true,
+            'is_local'        => false,
+            'area_name'       => $defaultArea . ' — ' . $regencyName,
+            'biaya_kirim'     => $defaultCost,
+            'biaya_formatted' => 'Rp ' . number_format($defaultCost, 0, ',', '.'),
         ]);
     }
 }

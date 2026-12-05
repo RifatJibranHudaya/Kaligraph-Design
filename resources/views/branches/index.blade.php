@@ -68,7 +68,7 @@
               <td>
                 <div style="display:flex; gap:6px;">
                   <button type="button" class="btn btn-sm btn-secondary" onclick="openEditModal({{ $b->id }}, '{{ addslashes($b->nama_cabang) }}', '{{ addslashes($b->alamat ?? '') }}', `{{ addslashes($b->map_iframe ?? '') }}`)">
-                    ✏️ Edit
+                    <i class="bi bi-pencil-square"></i> Edit
                   </button>
                   <form method="POST" action="{{ route('branches.destroy', $b->id) }}" onsubmit="return confirm('Hapus cabang {{ $b->nama_cabang }}?')">
                     @csrf
@@ -106,7 +106,7 @@
   <div class="card" style="width:100%; max-width:520px; background:var(--bg-card); margin:0; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">
     <div class="card-header">
       <h3 class="card-title">Edit Cabang / Showroom</h3>
-      <button type="button" onclick="closeEditModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);">✕</button>
+      <button type="button" onclick="closeEditModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <form id="editBranchForm" method="POST" action="">
       @csrf

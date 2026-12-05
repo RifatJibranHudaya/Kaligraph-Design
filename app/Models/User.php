@@ -126,19 +126,39 @@ class User extends Authenticatable
     {
         switch ($this->level) {
             case 'superadmin':
-                return '⭐ Superadmin';
+                return 'Superadmin';
             case 'owner':
-                return '👑 Owner';
+                return 'Owner';
             case 'admin':
-                return '🛡️ Admin';
+                return 'Admin';
             case 'admin_cadangan':
-                return '🔵 Admin Cadangan';
+                return 'Admin Cadangan';
             case 'kasir':
-                return '💼 Kasir';
+                return 'Kasir';
             case 'customer':
-                return '🛍️ Pelanggan';
+                return 'Pelanggan';
             default:
                 return $this->level;
+        }
+    }
+
+    public function levelIconClass(): string
+    {
+        switch ($this->level) {
+            case 'superadmin':
+                return 'bi-star-fill';
+            case 'owner':
+                return 'bi-award-fill';
+            case 'admin':
+                return 'bi-shield-check';
+            case 'admin_cadangan':
+                return 'bi-person-badge';
+            case 'kasir':
+                return 'bi-cash-stack';
+            case 'customer':
+                return 'bi-bag-heart-fill';
+            default:
+                return 'bi-person-fill';
         }
     }
 

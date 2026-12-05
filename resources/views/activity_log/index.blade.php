@@ -129,7 +129,7 @@
         <a href="{{ route('activity_log.export_csv', request()->query()) }}"
            class="btn btn-sm btn-success"
            title="Download log yang ditampilkan saat ini sebagai CSV">
-          ⬇️ Export CSV
+          <i class="bi bi-download"></i> Export CSV
         </a>
 
         {{-- Archive manual --}}
@@ -137,7 +137,7 @@
               onsubmit="return confirm('Arsipkan semua log lama ke CSV dan bersihkan database? 100 baris terbaru tetap dipertahankan.')">
           @csrf
           <button type="submit" class="btn btn-sm btn-warning" title="Simpan log ke CSV lalu bersihkan database">
-            📦 Arsipkan ke CSV
+            <i class="bi bi-archive-fill"></i> Arsipkan ke CSV
           </button>
         </form>
 
@@ -146,7 +146,7 @@
               onsubmit="return confirm('HAPUS SEMUA log aktivitas tanpa backup CSV? Tindakan ini tidak bisa dibatalkan!')">
           @csrf
           <button type="submit" class="btn btn-sm btn-danger" title="Hapus seluruh log tanpa backup">
-            🗑️ Bersihkan Log
+            <i class="bi bi-trash3-fill"></i> Bersihkan Log
           </button>
         </form>
       </div>
@@ -156,12 +156,12 @@
   {{-- ─── Flash Messages ─── --}}
   @if(session('success'))
     <div class="alert alert-success" style="margin: 16px 20px 0; padding: 12px 16px; border-radius: 10px; background:#d1fae5; border:1px solid #6ee7b7; color:#065f46; font-size:14px; font-weight:600;">
-      ✅ {{ session('success') }}
+      <i class="bi bi-check-circle-fill"></i> {{ session('success') }}
     </div>
   @endif
   @if(session('error'))
     <div class="alert alert-danger" style="margin: 16px 20px 0; padding: 12px 16px; border-radius: 10px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; font-size:14px; font-weight:600;">
-      ❌ {{ session('error') }}
+      <i class="bi bi-x-circle-fill"></i> {{ session('error') }}
     </div>
   @endif
 
@@ -210,7 +210,7 @@
     {{-- ─── Alert Banner ─── --}}
     @if($usagePercent >= 90)
       <div class="alert-autoarchive danger">
-        <span style="font-size:20px;">🔴</span>
+        <i class="bi bi-exclamation-octagon-fill" style="font-size:20px; color:#dc2626;"></i>
         <div>
           <strong>Peringatan Kritis!</strong> Log database mencapai <strong>{{ $usagePercent }}%</strong> kapasitas.
           Auto-archive akan segera dipicu secara otomatis, atau Anda dapat menekan <strong>"Arsipkan ke CSV"</strong> sekarang untuk mengamankan data.
@@ -218,7 +218,7 @@
       </div>
     @elseif($usagePercent >= 70)
       <div class="alert-autoarchive warning">
-        <span style="font-size:20px;">🟡</span>
+        <i class="bi bi-exclamation-triangle-fill" style="font-size:20px; color:#d97706;"></i>
         <div>
           <strong>Peringatan:</strong> Log database sudah mencapai <strong>{{ $usagePercent }}%</strong> dari batas.
           Disarankan untuk segera mengarsipkan log agar performa sistem tetap optimal.
@@ -226,7 +226,7 @@
       </div>
     @else
       <div class="alert-autoarchive info">
-        <span style="font-size:18px;">ℹ️</span>
+        <i class="bi bi-info-circle-fill" style="font-size:18px; color:#2563eb;"></i>
         <div>
           Log akan <strong>otomatis diarsipkan ke CSV</strong> dan dibersihkan dari database ketika mencapai
           <strong>{{ number_format($threshold) }} baris</strong>. File CSV tersimpan di server dan dapat diunduh kapan saja.
@@ -250,8 +250,8 @@
              value="{{ request('tanggal_mulai') }}" style="font-size:13px; padding:7px 10px;" title="Dari Tanggal">
       <input type="date" name="tanggal_selesai" class="form-control"
              value="{{ request('tanggal_selesai') }}" style="font-size:13px; padding:7px 10px;" title="Sampai Tanggal">
-      <button type="submit" class="btn btn-sm btn-primary">🔍 Filter</button>
-      <a href="{{ route('activity_log.index') }}" class="btn btn-sm btn-secondary">✖ Reset</a>
+      <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i> Filter</button>
+      <a href="{{ route('activity_log.index') }}" class="btn btn-sm btn-secondary"><i class="bi bi-x-lg"></i> Reset</a>
     </form>
 
     {{-- ─── Log Table ─── --}}
@@ -302,7 +302,7 @@
     @if(count($archiveFiles) > 0)
       <div style="margin-top: 32px;">
         <h4 style="font-size:15px; font-weight:800; margin-bottom:12px; color:var(--text-main);">
-          📁 File Arsip CSV Tersimpan
+          <i class="bi bi-folder2-open" style="margin-right:6px;"></i> File Arsip CSV Tersimpan
         </h4>
         <div style="border:1px solid var(--border-color); border-radius:12px; overflow:hidden;">
           <table class="archive-table">
@@ -322,7 +322,7 @@
                 <tr>
                   <td style="color:var(--text-muted); font-size:12px;">{{ $i + 1 }}</td>
                   <td>
-                    <i style="opacity:0.5;">📄</i>
+                    <i class="bi bi-file-earmark-spreadsheet" style="opacity:0.6; margin-right:4px;"></i>
                     <code style="font-size:12px;">{{ $file['name'] }}</code>
                   </td>
                   <td style="white-space:nowrap;">{{ $file['size'] }} KB</td>
@@ -331,7 +331,7 @@
                     <td>
                       <a href="{{ route('activity_log.download_archive', $file['name']) }}"
                          class="btn btn-sm btn-success" style="font-size:12px; padding:4px 10px;">
-                        ⬇️ Unduh
+                        <i class="bi bi-download"></i> Unduh
                       </a>
                     </td>
                   @endif

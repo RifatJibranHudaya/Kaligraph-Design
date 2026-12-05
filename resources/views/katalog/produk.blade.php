@@ -613,8 +613,8 @@
           $currCat = $category->slug ?? 'semua';
         @endphp
         <option value="{{ route('katalog.kategori', ['slug' => $currCat]) }}" {{ !request('tipe') ? 'selected' : '' }}>-Semua Tipe Produk-</option>
-        <option value="{{ route('katalog.kategori', ['slug' => $currCat, 'tipe' => 'ecommerce']) }}" {{ request('tipe') === 'ecommerce' ? 'selected' : '' }}>🛒 Beli Langsung (E-Commerce)</option>
-        <option value="{{ route('katalog.kategori', ['slug' => $currCat, 'tipe' => 'custom_wa']) }}" {{ request('tipe') === 'custom_wa' ? 'selected' : '' }}>📱 Pesanan Kustom (WA)</option>
+        <option value="{{ route('katalog.kategori', ['slug' => $currCat, 'tipe' => 'ecommerce']) }}" {{ request('tipe') === 'ecommerce' ? 'selected' : '' }}>Beli Langsung (E-Commerce)</option>
+        <option value="{{ route('katalog.kategori', ['slug' => $currCat, 'tipe' => 'custom_wa']) }}" {{ request('tipe') === 'custom_wa' ? 'selected' : '' }}>Pesanan Kustom (WA)</option>
       </select>
     </div>
 
@@ -653,11 +653,11 @@
             @endif
             @if($prod->isEcommerce())
               <span style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; color:#2563eb; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:2px 7px;">
-                🛒 Ready Stock
+                <i class="bi bi-cart3"></i> Ready Stock
               </span>
             @else
               <span style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; color:#059669; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:2px 7px;">
-                📱 Custom WA
+                <i class="bi bi-whatsapp"></i> Custom WA
               </span>
             @endif
           </div>
@@ -665,7 +665,7 @@
           <div class="product-price">{{ $prod->harga_display }}</div>
           <p class="product-desc">{{ Str::limit($prod->deskripsi ?: 'Kualitas terjamin, siap survey lokasi dan melayani pengiriman.', 90) }}</p>
           <div class="btn-detail">
-            <span>{{ $prod->isEcommerce() ? 'Beli / Tambah Keranjang →' : 'Detail & Konsultasi →' }}</span>
+            <span>{{ $prod->isEcommerce() ? 'Beli / Tambah Keranjang' : 'Detail & Konsultasi' }} <i class="bi bi-arrow-right"></i></span>
           </div>
         </div>
       </a>

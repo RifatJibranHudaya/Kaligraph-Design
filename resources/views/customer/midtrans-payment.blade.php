@@ -475,7 +475,7 @@
                 @if($item->product && $item->product->foto_url)
                   <img src="{{ $item->product->foto_url }}" alt="{{ $item->produk }}" class="mt-item-thumb">
                 @else
-                  <div class="mt-item-thumb-box">📦</div>
+                  <div class="mt-item-thumb-box"><i class="bi bi-box-seam" style="color:#64748b;"></i></div>
                 @endif
                 <div class="mt-item-info">
                   <div class="mt-item-title">{{ $item->produk }}</div>
@@ -644,9 +644,9 @@
               </span>
               <span class="summary-val" id="ongkir-val">Rp {{ number_format($order->shipping_cost ?? 0, 0, ',', '.') }}</span>
             </div>
-            <div class="summary-row" id="ongkir-warning-row" style="{{ ($order->shipping_regency && !$order->shipping_cost) ? '' : 'display:none;' }}">
+            <div class="summary-row" id="ongkir-warning-row" style="display:none;">
               <span style="font-size:12px; color:#dc2626; font-weight:600;">
-                <i class="bi bi-exclamation-triangle-fill"></i> Area di luar jangkauan pengiriman
+                <i class="bi bi-exclamation-triangle-fill"></i> Gagal menghitung ongkos kirim
               </span>
             </div>
             <div class="summary-row">
@@ -707,7 +707,10 @@
                 <i class="bi bi-lock-fill"></i> Pembayaran instan & terverifikasi otomatis secara real-time via Payment Gateway Midtrans.
               </div>
 
-              <!-- Cancel Order Option -->
+              <!-- Back & Cancel Order Options -->
+              <a href="{{ route('customer.dashboard') }}" class="btn-cancel-order" style="text-decoration:none; background:#f8fafc; color:#334155; border-color:#cbd5e1;">
+                <i class="bi bi-arrow-left"></i> Kembali ke Dashboard
+              </a>
               <form action="{{ route('customer.order.cancel', $order->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?');">
                 @csrf
                 <button type="submit" class="btn-cancel-order">
@@ -1174,7 +1177,7 @@
     });
   }
 
-  // ─── Cek Ongkir Flat Area Jawa Tengah ───
+  // ─── Cek Ongkir Seluruh Indonesia ───
   async function checkOngkir(regencyName) {
     const ongkirRow    = document.getElementById('ongkir-row');
     const ongkirWarRow = document.getElementById('ongkir-warning-row');
@@ -1194,12 +1197,21 @@
       } else {
         ongkirRow.style.display = 'none';
         if (ongkirWarRow) ongkirWarRow.style.display = '';
-        // Tampilkan peringatan area tidak terjangkau
-        showAlert('<i class="bi bi-exclamation-triangle-fill"></i> ' + (data.message || 'Area di luar jangkauan pengiriman kami.'), 'error');
+        showAlert('<i class="bi bi-exclamation-triangle-fill"></i> ' + (data.message || 'Gagal menghitung ongkos kirim.'), 'error');
       }
     } catch (e) {
       console.warn('Gagal cek ongkir:', e.message);
     }
   }
+
+  // ─── Arahkan tombol Kembali browser ke Dashboard Pelanggan ───
+  (function setupBackToDashboardRedirect() {
+    if (window.history && window.history.pushState) {
+      window.history.pushState({ page: 'midtrans-payment' }, '', window.location.href);
+      window.addEventListener('popstate', function () {
+        window.location.href = "{{ route('customer.dashboard') }}";
+      });
+    }
+  })();
 </script>
 @endsection

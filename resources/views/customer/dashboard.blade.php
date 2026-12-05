@@ -1232,8 +1232,8 @@
       <div class="filter-select-col">
         <select class="filter-select" id="customerTipeSelect" onchange="filterCustomerProducts()">
           <option value="" {{ !request('tipe') ? 'selected' : '' }}>-Semua Tipe Produk-</option>
-          <option value="ecommerce" {{ request('tipe') === 'ecommerce' ? 'selected' : '' }}>🛒 Beli Langsung (E-Commerce)</option>
-          <option value="custom_wa" {{ request('tipe') === 'custom_wa' ? 'selected' : '' }}>📱 Pesanan Kustom (WA)</option>
+          <option value="ecommerce" {{ request('tipe') === 'ecommerce' ? 'selected' : '' }}>Beli Langsung (E-Commerce)</option>
+          <option value="custom_wa" {{ request('tipe') === 'custom_wa' ? 'selected' : '' }}>Pesanan Kustom (WA)</option>
         </select>
       </div>
 
@@ -1261,12 +1261,12 @@
             @endif
             <div style="position:absolute; top:8px; right:8px;">
               @if($prod->isEcommerce())
-                <span style="font-size:10px; font-weight:800; padding:3px 8px; border-radius:12px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; box-shadow:0 2px 4px rgba(0,0,0,0.06);">
-                  🛒 Ready Stock
+                <span style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:800; padding:3px 8px; border-radius:12px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; box-shadow:0 2px 4px rgba(0,0,0,0.06);">
+                  <i class="bi bi-cart3"></i> Ready Stock
                 </span>
               @else
-                <span style="font-size:10px; font-weight:800; padding:3px 8px; border-radius:12px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; box-shadow:0 2px 4px rgba(0,0,0,0.06);">
-                  📱 Custom WA
+                <span style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:800; padding:3px 8px; border-radius:12px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; box-shadow:0 2px 4px rgba(0,0,0,0.06);">
+                  <i class="bi bi-whatsapp"></i> Custom WA
                 </span>
               @endif
             </div>

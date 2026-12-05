@@ -513,7 +513,7 @@
                 <div class="fi-icon"><i class="bi bi-paperclip" style="font-size:28px; color:#0064e0;"></i></div>
                 <div class="fi-text">
                   <strong>Klik atau seret</strong> file ke sini<br>
-                  <span style="font-size:11.5px;">JPEG, PNG, WebP — maks. 3 MB<br><span style="color:#059669;font-weight:700;">✓ Otomatis dikompres ke ≤1MB</span></span>
+                  <span style="font-size:11.5px;">JPEG, PNG, WebP — maks. 3 MB<br><span style="color:#059669;font-weight:700;"><i class="bi bi-check-circle-fill"></i> Otomatis dikompres ke ≤1MB</span></span>
                 </div>
               </div>
               <button type="submit" class="btn-co btn-co-primary btn-co-full" style="margin-top:14px;">

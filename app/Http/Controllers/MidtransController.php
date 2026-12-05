@@ -255,18 +255,11 @@ class MidtransController extends Controller
             'shipping_detail'   => 'required|string|max:500',
         ]);
 
-        // Otomatis cari ongkir dari master tarif (shipping_rates) yang dikelola admin.
-        $rate = \App\Models\ShippingRate::findByRegencyName($validated['shipping_regency']);
+        // Cari ongkir dari master tarif lokal, atau gunakan tarif pengiriman nasional default (seluruh Indonesia).
+        $resolved = \App\Models\ShippingRate::resolveForRegency($validated['shipping_regency']);
 
-        if (!$rate || (int) $rate->biaya_kirim <= 0) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Mohon maaf, pengiriman online saat ini hanya melayani wilayah Jawa Tengah (Demak, Semarang, Kudus, Jepara, Purwodadi/Grobogan). Kabupaten/Kota yang Anda pilih belum tercover oleh armada pengiriman kami.',
-            ], 422);
-        }
-
-        $shippingCost     = (int) $rate->biaya_kirim;
-        $shippingAreaName = $rate->area_name;
+        $shippingCost     = (int) $resolved['biaya_kirim'];
+        $shippingAreaName = $resolved['area_name'];
 
         $order->update(array_merge($validated, [
             'shipping_cost' => $shippingCost,

@@ -15,6 +15,19 @@ return [
 
     'payment_ttl_minutes' => (int) env('ORDER_PAYMENT_TTL_MINUTES', 120),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tarif Ongkos Kirim Default Nasional
+    |--------------------------------------------------------------------------
+    |
+    | Digunakan apabila kabupaten/kota tujuan tidak termasuk daftar tarif lokal
+    | khusus di tabel shipping_rates, sehingga seluruh wilayah Indonesia tetap
+    | dapat dilayani tanpa celah ongkir Rp 0.
+    |
+    */
+    'default_shipping_cost' => (int) env('DEFAULT_SHIPPING_COST', 35000),
+    'default_shipping_area' => env('DEFAULT_SHIPPING_AREA', 'Pengiriman Nasional'),
+
     'notifications' => [
         // Kirim email transaksional ke pelanggan (jika alamat email tersedia).
         'email' => (bool) env('ORDER_EMAIL_NOTIFICATIONS', true),

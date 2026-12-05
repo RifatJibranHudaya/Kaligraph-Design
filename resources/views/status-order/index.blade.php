@@ -391,7 +391,7 @@
   <div class="card modal-scroll-container" style="width:100%; max-width:540px; background:var(--bg-card); margin:0; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);">
     <div class="card-header" style="margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--border-color);">
       <h3 class="card-title">Buat Pesanan / Order Baru</h3>
-      <button type="button" onclick="document.getElementById('newOrderModal').style.display='none'" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);">✕</button>
+      <button type="button" onclick="document.getElementById('newOrderModal').style.display='none'" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <form method="POST" action="{{ route('status_order.store') }}" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
       @csrf

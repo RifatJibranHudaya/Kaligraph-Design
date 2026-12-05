@@ -231,7 +231,7 @@ class StatusOrderController extends Controller
             'total'          => $order->total,
             'total_dibayar'  => $order->total_dibayar,
             'sisa_tagihan'   => $order->sisa_tagihan,
-            'snap_token'     => $order->snap_token ? '✓ Token tersedia' : '✗ Belum ada token',
+            'snap_token'     => $order->snap_token ? 'Token tersedia' : 'Belum ada token',
             'is_lunas'       => $order->sisa_tagihan <= 0,
             'sync_message'   => $syncMsg,
         ]);

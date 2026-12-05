@@ -45,5 +45,33 @@ class ShippingRate extends Model
     {
         return self::active()->orderBy('area_name')->get();
     }
+
+    /**
+     * Selesaikan tarif pengiriman untuk kabupaten/kota manapun di Indonesia.
+     * Menggunakan tarif lokal di database jika cocok, atau fallback ke tarif nasional default.
+     *
+     * @return array{area_name: string, biaya_kirim: int, is_local: bool}
+     */
+    public static function resolveForRegency(string $regencyName): array
+    {
+        $rate = self::findByRegencyName($regencyName);
+
+        if ($rate && (int) $rate->biaya_kirim > 0) {
+            return [
+                'area_name'   => $rate->area_name,
+                'biaya_kirim' => (int) $rate->biaya_kirim,
+                'is_local'    => true,
+            ];
+        }
+
+        $defaultCost = max(1, (int) config('shop.default_shipping_cost', 35000));
+        $defaultArea = trim((string) config('shop.default_shipping_area', 'Pengiriman Nasional'));
+
+        return [
+            'area_name'   => $defaultArea . ' — ' . trim($regencyName),
+            'biaya_kirim' => $defaultCost,
+            'is_local'    => false,
+        ];
+    }
 }
 

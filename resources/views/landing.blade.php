@@ -1234,7 +1234,7 @@
     </div>
 
     <div class="footer-legal-links">
-      <span class="footer-locale-indicator">🇮🇩 Indonesia (ID)</span>
+      <span class="footer-locale-indicator"><i class="bi bi-globe2" style="margin-right:4px;"></i> Indonesia (ID)</span>
       <a href="#">Syarat & Ketentuan</a>
       <a href="#">Kebijakan Privasi</a>
       <a href="#">Jaminan Mutu</a>

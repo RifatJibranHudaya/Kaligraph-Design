@@ -134,9 +134,9 @@ class AgentsMdImplementationTest extends TestCase
     }
 
     /**
-     * 4. Test penolakan wilayah di luar jangkauan dengan HTTP 422 (mencegah ongkir Rp 0 terselubung).
+     * 4. Test pengiriman seluruh wilayah Indonesia menggunakan tarif nasional default (tidak ada celah ongkir Rp 0).
      */
-    public function test_uncovered_shipping_area_rejected_with_422(): void
+    public function test_nationwide_shipping_area_uses_default_rate_without_zero_loophole(): void
     {
         $product = Product::create([
             'nama'          => 'Produk Ready E-Commerce Test',
@@ -166,7 +166,11 @@ class AgentsMdImplementationTest extends TestCase
 
         $this->actingAs($this->customer, 'customer');
 
-        // Alamat di luar Jawa Tengah yang tercover
+        // Sebelum alamat disimpan, snap token tetap ditolak 422
+        $snapResBefore = $this->getJson(route('customer.order.snap.token', $order->id));
+        $snapResBefore->assertStatus(422);
+
+        // Alamat di luar 6 kab/kota Jawa Tengah tetap diterima dengan tarif nasional default
         $response = $this->postJson(route('customer.order.shipping.save', $order->id), [
             'shipping_province' => 'DKI Jakarta',
             'shipping_regency'  => 'Jakarta Selatan',
@@ -175,16 +179,65 @@ class AgentsMdImplementationTest extends TestCase
             'shipping_detail'   => 'Jl. Sudirman No. 1',
         ]);
 
-        $response->assertStatus(422);
-        $response->assertJsonFragment(['status' => 'error']);
+        $response->assertStatus(200);
+        $response->assertJsonFragment([
+            'status'        => 'success',
+            'area_covered'  => true,
+            'shipping_cost' => (int) config('shop.default_shipping_cost', 35000),
+        ]);
 
-        // Pastikan order tidak tersimpan ongkir 0
         $order->refresh();
-        $this->assertEquals(0, (int) $order->shipping_cost);
+        $this->assertEquals((int) config('shop.default_shipping_cost', 35000), (int) $order->shipping_cost);
+        $this->assertGreaterThan(0, (int) $order->shipping_cost);
 
-        // Pastikan snap token diblokir
-        $snapRes = $this->getJson(route('customer.order.snap.token', $order->id));
-        $snapRes->assertStatus(422);
+        // API lookup ongkir untuk luar Jawa Tengah juga mengembalikan available: true
+        $rateRes = $this->getJson(route('api.wilayah.shipping_rate', ['regency' => 'Jakarta Selatan']));
+        $rateRes->assertStatus(200);
+        $rateRes->assertJsonFragment([
+            'available'   => true,
+            'is_local'    => false,
+            'biaya_kirim' => (int) config('shop.default_shipping_cost', 35000),
+        ]);
+    }
+
+    /**
+     * 4b. Test halaman pembayaran Midtrans memiliki tombol kembali & redirect back ke customer dashboard.
+     */
+    public function test_midtrans_payment_page_has_back_to_customer_dashboard(): void
+    {
+        $product = Product::create([
+            'nama'          => 'Produk Midtrans Back Test',
+            'tipe_produk'   => Product::TIPE_ECOMMERCE,
+            'stock'         => 10,
+            'harga_default' => 120000,
+            'is_active'     => true,
+        ]);
+
+        $order = Order::create([
+            'user_id'        => $this->customer->id,
+            'total'          => 120000,
+            'status'         => Order::STATUS_ORDER,
+            'payment_status' => 'pending',
+            'payment_method' => 'midtrans',
+            'nama_pelanggan' => $this->customer->username,
+        ]);
+
+        \App\Models\OrderItem::create([
+            'order_id'   => $order->id,
+            'product_id' => $product->id,
+            'produk'     => $product->nama,
+            'harga'      => 120000,
+            'quantity'   => 1,
+            'unit_price' => 120000,
+        ]);
+
+        $this->actingAs($this->customer, 'customer');
+
+        $res = $this->get(route('customer.order.midtrans', $order->id));
+        $res->assertStatus(200);
+        $res->assertSee('Kembali ke Dashboard');
+        $res->assertSee(route('customer.dashboard'));
+        $res->assertSee('setupBackToDashboardRedirect');
     }
 
     /**

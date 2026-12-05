@@ -160,7 +160,7 @@
                 <form method="POST" action="{{ route('pembayaran.destroy', $pay->id) }}" onsubmit="return confirm('Hapus data pembayaran ini?')">
                   @csrf
                   @method('DELETE')
-                  <button type="submit" class="btn btn-sm btn-danger" style="padding:4px 8px;" title="Hapus Pembayaran">🗑️</button>
+                  <button type="submit" class="btn btn-sm btn-danger" style="padding:4px 8px;" title="Hapus Pembayaran"><i class="bi bi-trash3"></i></button>
                 </form>
               </div>
             </td>

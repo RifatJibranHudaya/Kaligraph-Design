@@ -136,7 +136,7 @@
 </nav>
 
 <div class="cart-container">
-  <h1 class="cart-title">🛒 Keranjang Belanja</h1>
+  <h1 class="cart-title"><i class="bi bi-cart3" style="margin-right:8px;"></i> Keranjang Belanja</h1>
   
   @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show" role="alert" style="border-radius:10px;">
@@ -158,7 +158,7 @@
         @if($item->product && $item->product->foto_url)
           <img src="{{ $item->product->foto_url }}" alt="{{ $item->product->nama }}" class="cart-item-img">
         @else
-          <div class="cart-item-img-placeholder">📦</div>
+          <div class="cart-item-img-placeholder"><i class="bi bi-box-seam"></i></div>
         @endif
         
         <div class="cart-item-info">
@@ -168,7 +168,7 @@
             = <strong>Rp {{ number_format($item->subtotal, 0, ',', '.') }}</strong>
           </div>
           @if($item->product && $item->product->stock < $item->quantity)
-            <small style="color: #dc2626;">⚠️ Stok tersisa: {{ $item->product->stock }}</small>
+            <small style="color: #dc2626;"><i class="bi bi-exclamation-triangle-fill"></i> Stok tersisa: {{ $item->product->stock }}</small>
           @endif
         </div>
         
@@ -180,7 +180,7 @@
           
           <form action="{{ route('cart.remove', $item->id) }}" method="POST" style="display:inline;">
             @csrf @method('DELETE')
-            <button type="submit" class="btn-remove" title="Hapus">🗑️</button>
+            <button type="submit" class="btn-remove" title="Hapus"><i class="bi bi-trash3"></i></button>
           </form>
         </div>
       </div>
@@ -194,14 +194,14 @@
       
       <form action="{{ route('cart.checkout') }}" method="POST" class="checkout-form">
         @csrf
-        <label for="alamat">📍 Alamat Pengiriman (Opsional)</label>
+        <label for="alamat"><i class="bi bi-geo-alt-fill" style="margin-right:4px;"></i> Alamat Pengiriman (Opsional)</label>
         <textarea name="alamat" id="alamat" placeholder="Masukkan alamat pengiriman...">{{ old('alamat') }}</textarea>
         
-        <label for="keterangan">📝 Catatan Pesanan (Opsional)</label>
+        <label for="keterangan"><i class="bi bi-pencil-square" style="margin-right:4px;"></i> Catatan Pesanan (Opsional)</label>
         <textarea name="keterangan" id="keterangan" placeholder="Catatan tambahan untuk pesanan Anda..." style="min-height:50px;">{{ old('keterangan') }}</textarea>
         
         <button type="submit" class="btn-checkout" id="checkoutBtn">
-          🛍️ Checkout — Rp {{ number_format($cart->total, 0, ',', '.') }}
+          <i class="bi bi-bag-check-fill" style="margin-right:6px;"></i> Checkout — Rp {{ number_format($cart->total, 0, ',', '.') }}
         </button>
       </form>
     </div>
@@ -209,7 +209,7 @@
     <div class="empty-cart">
       <i class="bi bi-cart-x"></i>
       <p>Keranjang belanja Anda masih kosong</p>
-      <a href="{{ route('katalog') }}" class="btn-shop">🛍️ Mulai Belanja</a>
+      <a href="{{ route('katalog') }}" class="btn-shop"><i class="bi bi-bag-fill" style="margin-right:6px;"></i> Mulai Belanja</a>
     </div>
   @endif
 </div>

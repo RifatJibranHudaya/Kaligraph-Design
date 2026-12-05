@@ -83,13 +83,13 @@
               </td>
               <td>
                 <div style="display:flex; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditCatModal({{ $cat->id }}, '{{ addslashes($cat->nama) }}', {{ $cat->urutan ?? 0 }}, '{{ addslashes($cat->deskripsi ?? '') }}', '{{ $cat->foto_url ?? '' }}', {{ $cat->is_active ? 'true' : 'false' }})">
-                    ✏️
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditCatModal({{ $cat->id }}, '{{ addslashes($cat->nama) }}', {{ $cat->urutan ?? 0 }}, '{{ addslashes($cat->deskripsi ?? '') }}', '{{ $cat->foto_url ?? '' }}', {{ $cat->is_active ? 'true' : 'false' }})" title="Edit Kategori">
+                    <i class="bi bi-pencil-square"></i>
                   </button>
                   <form method="POST" action="{{ route('kategori.destroy', $cat->id) }}" onsubmit="return confirm('Hapus kategori {{ $cat->nama }}?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                    <button type="submit" class="btn btn-sm btn-danger" title="Hapus Kategori"><i class="bi bi-trash3"></i></button>
                   </form>
                 </div>
               </td>
@@ -112,7 +112,7 @@
   <div class="card" style="width:100%; max-width:500px; background:var(--bg-card); margin:0; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); max-height:90vh; overflow-y:auto;">
     <div class="card-header">
       <h3 class="card-title">Edit Kategori</h3>
-      <button type="button" onclick="closeEditCatModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);">✕</button>
+      <button type="button" onclick="closeEditCatModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:var(--text-main);" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
     </div>
     <form id="editCatForm" method="POST" action="" enctype="multipart/form-data">
       @csrf

@@ -136,10 +136,10 @@ class DualProductSubmoduleTest extends TestCase
         $resEc->assertSee('Lem Akrilik Khusus ' . $uid);
         $resEc->assertDontSee('Huruf Timbul Custom ' . $uid);
 
-        // Test Detail Page of E-Commerce Product shows Add to Cart button
+        // Test Detail Page of E-Commerce Product shows Instant Buy Midtrans button
         $resDetailEc = $this->get(route('katalog.detail', [$category->slug, $pEc->id]));
         $resDetailEc->assertStatus(200);
-        $resDetailEc->assertSee('Tambah ke Keranjang');
+        $resDetailEc->assertSee('Bayar Sekarang via Midtrans');
         $resDetailEc->assertSee('Stok Tersedia: 50 pcs');
 
         // Test Detail Page of Custom WA Product shows WhatsApp Consultation button
@@ -377,16 +377,19 @@ class DualProductSubmoduleTest extends TestCase
         $snapRes->assertStatus(422);
         $snapRes->assertJsonFragment(['status' => 'error']);
 
-        // 2. Out of coverage area is rejected with HTTP 422 (no Rp 0 loophole)
-        $uncoveredRes = $this->postJson(route('customer.order.shipping.save', $order->id), [
+        // 2. Nationwide shipping: area outside Central Java uses default national rate (no 422 rejection, no Rp 0 loophole)
+        $nationalRes = $this->postJson(route('customer.order.shipping.save', $order->id), [
             'shipping_province' => 'Jawa Barat',
             'shipping_regency'  => 'Kota Bandung',
             'shipping_district' => 'Bandung Kulon',
             'shipping_village'  => 'Gempol Sari',
             'shipping_detail'   => 'Jl. Contoh Alamat No. 99 RT 01 RW 02',
         ]);
-        $uncoveredRes->assertStatus(422);
-        $uncoveredRes->assertJsonFragment(['status' => 'error']);
+        $nationalRes->assertStatus(200);
+        $nationalRes->assertJsonFragment([
+            'status'        => 'success',
+            'shipping_cost' => (int) config('shop.default_shipping_cost', 35000),
+        ]);
 
         // 3. Save shipping address with covered regency (Kota Semarang)
         $shipRes = $this->postJson(route('customer.order.shipping.save', $order->id), [

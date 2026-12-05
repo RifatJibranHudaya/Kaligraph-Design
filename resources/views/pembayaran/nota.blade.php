@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     :root {
       --primary: #6366f1;
@@ -350,10 +351,10 @@
   <!-- Top Action Bar (hidden on print) -->
   <div class="no-print-bar">
     <a href="{{ route('pembayaran.index') }}" class="btn btn-secondary">
-      ⬅ Kembali ke Pembayaran
+      <i class="bi bi-arrow-left"></i> Kembali ke Pembayaran
     </a>
     <button type="button" onclick="window.print()" class="btn btn-primary">
-      Cetak / Print Nota
+      <i class="bi bi-printer-fill"></i> Cetak / Print Nota
     </button>
   </div>
 
