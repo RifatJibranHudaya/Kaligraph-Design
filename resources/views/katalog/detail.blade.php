@@ -467,10 +467,6 @@
           <span class="spec-val">{{ $product->isEcommerce() ? 'Beli Langsung (E-Commerce)' : 'Custom Order (Konsultasi)' }}</span>
         </div>
         <div class="spec-row">
-          <span class="spec-label">Ketahanan</span>
-          <span class="spec-val">Outdoor & Indoor (Weatherproof)</span>
-        </div>
-        <div class="spec-row">
           <span class="spec-label">Garansi & Quality</span>
           <span class="spec-val">Garansi Kualitas 100% Kafa Advertising</span>
         </div>
@@ -544,17 +540,6 @@
             <div style="font-size: 11.5px; text-align: center; color: var(--text-muted); margin-top: 2px; margin-bottom: 12px;">
               QRIS, GoPay, Transfer Bank (Virtual Account) & E-Wallet
             </div>
-
-            <!-- Tombol 2: Tambah ke Keranjang -->
-            <form action="{{ route('cart.add') }}" method="POST" id="form-cart-add">
-              @csrf
-              <input type="hidden" name="product_id" value="{{ $product->id }}">
-              <input type="hidden" name="quantity" id="cart-quantity-val" value="1">
-              <button type="submit" class="btn-buy-rail" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none; cursor: pointer; width: 100%; justify-content: center; font-size: 14px; font-weight: 700;">
-                🛒 Tambah ke Keranjang
-              </button>
-            </form>
-
             <div id="midtrans-alert-msg" style="display:none; padding:12px; border-radius:10px; font-size:13px; margin-top:12px; text-align:center;"></div>
           </div>
         @else
