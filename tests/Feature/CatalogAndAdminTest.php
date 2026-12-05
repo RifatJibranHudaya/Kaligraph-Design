@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 class CatalogAndAdminTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected User $admin;
     protected Category $category;
     protected Product $product;

@@ -170,7 +170,10 @@ class MidtransService
         if ($isSuccess) {
             $paidAmount = (int) round((float) $grossAmount);
 
-            DB::transaction(function () use ($order, $paidAmount, $paymentType, $orderId) {
+            DB::transaction(function () use ($realOrderId, $paidAmount, $paymentType, $orderId) {
+                // Re-fetch with lock so concurrent notifications cannot deduct twice.
+                $order = Order::lockForUpdate()->findOrFail($realOrderId);
+
                 // Check if payment already exists for this transaction to avoid duplicates
                 $alreadyExists = Payment::where('order_id', $order->id)
                     ->where('keterangan', 'like', "%{$orderId}%")
@@ -188,17 +191,10 @@ class MidtransService
                     ]);
                 }
 
-                // Deduct stock if not yet deducted
+                // Deduct stock if not yet deducted. Throws (and rolls back) when
+                // the stock is insufficient instead of silently overselling.
                 if (!$order->stock_deducted) {
-                    $order->loadMissing('items.product');
-                    foreach ($order->items as $item) {
-                        if ($item->product_id) {
-                            $product = \App\Models\Product::lockForUpdate()->find($item->product_id);
-                            if ($product) {
-                                $product->decrement('stock', min($product->stock, $item->quantity));
-                            }
-                        }
-                    }
+                    StockService::deductOrderItems($order);
                     $order->stock_deducted = true;
                 }
 

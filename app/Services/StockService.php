@@ -42,6 +42,53 @@ class StockService
     }
 
     /**
+     * Deduct stock for every item of an order.
+     * Must be called inside a DB::transaction.
+     *
+     * Unlike the legacy `min($stock, $qty)` approach, this method NEVER
+     * silently sells more than the available stock. It throws when the
+     * stock is insufficient so the surrounding transaction can roll back.
+     *
+     * @param \App\Models\Order $order
+     * @param bool $requireActive Reject items whose product is no longer active.
+     * @throws \Exception If any product is missing or has insufficient stock.
+     */
+    public static function deductOrderItems(\App\Models\Order $order, bool $requireActive = false): void
+    {
+        $order->loadMissing('items');
+
+        foreach ($order->items as $item) {
+            if (!$item->product_id) {
+                continue;
+            }
+
+            $product = Product::lockForUpdate()->find($item->product_id);
+
+            if (!$product) {
+                throw new \Exception("Produk untuk item '{$item->produk}' tidak ditemukan.");
+            }
+
+            if ($requireActive && !$product->is_active) {
+                throw new \Exception("Produk '{$product->nama}' sudah tidak aktif/tersedia.");
+            }
+
+            if ($product->stock < $item->quantity) {
+                throw new \Exception(
+                    "Stok '{$product->nama}' tidak mencukupi. " .
+                    "Tersedia: {$product->stock}, diminta: {$item->quantity}."
+                );
+            }
+
+            $product->decrement('stock', $item->quantity);
+
+            Log::info(
+                "[Stock] Deducted {$item->quantity} from product #{$product->id} " .
+                "'{$product->nama}' for order #{$order->id}."
+            );
+        }
+    }
+
+    /**
      * Return stock when an order is cancelled.
      * Must be called inside a DB::transaction.
      *

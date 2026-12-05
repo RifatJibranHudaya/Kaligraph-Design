@@ -145,7 +145,9 @@ class CartService
                 ];
             }
 
-            // Create Order with server-calculated total
+            // Create Order with server-calculated total.
+            // Stock is deducted below inside the same transaction, so mark it as
+            // deducted immediately; a failure rolls the whole transaction back.
             $order = Order::create([
                 'user_id'         => $user->id,
                 'branch_id'       => $extraData['branch_id'] ?? null,
@@ -156,6 +158,7 @@ class CartService
                 'nama_pelanggan'  => $user->username,
                 'no_hp'           => $user->phone ?? '',
                 'alamat'          => $extraData['alamat'] ?? '',
+                'stock_deducted'  => true,
             ]);
 
             // Create Order Items & deduct stock

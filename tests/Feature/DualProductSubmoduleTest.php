@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\ProductService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class DualProductSubmoduleTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * Test creating both custom_wa and ecommerce sub-module products.
      */

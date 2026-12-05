@@ -1,3 +1,5 @@
+> ⚠️ **DOKUMEN ARSIP (legacy).** Laporan ini dibuat untuk situs kaligrafi statis lama dan **tidak** menggambarkan aplikasi Laravel *Kafa Advertising* saat ini. Acuan produk yang berlaku adalah [`PRD.md`](PRD.md) dan [`README.md`](README.md).
+
 # Audit Report - Kaligraph Design
 
 **Repository:** https://github.com/RifatJibranHudaya/Kaligraph-Design  

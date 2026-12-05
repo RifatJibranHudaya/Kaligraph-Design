@@ -7,6 +7,7 @@ use App\Http\Requests\UploadReceiptRequest;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\ActivityLogService;
+use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -293,45 +294,42 @@ class PaymentController extends Controller
             'new_total' => 'nullable|numeric|min:0|max:999999999999',
         ]);
 
-        return DB::transaction(function () use ($validated, $order, $authUser) {
-            // Re-fetch with lock to prevent race conditions
-            $order = Order::lockForUpdate()->findOrFail($order->id);
+        try {
+            return DB::transaction(function () use ($validated, $order, $authUser) {
+                // Re-fetch with lock to prevent race conditions
+                $order = Order::lockForUpdate()->findOrFail($order->id);
 
-            // Update order total if provided
-            if (isset($validated['new_total'])) {
-                $order->total = $validated['new_total'];
-            }
-
-            // Deduct stock if not yet deducted
-            if (!$order->stock_deducted) {
-                $order->loadMissing('items.product');
-                foreach ($order->items as $item) {
-                    if ($item->product_id) {
-                        $p = \App\Models\Product::lockForUpdate()->find($item->product_id);
-                        if ($p) {
-                            $p->decrement('stock', min($p->stock, $item->quantity));
-                        }
-                    }
+                // Update order total if provided
+                if (isset($validated['new_total'])) {
+                    $order->total = $validated['new_total'];
                 }
-                $order->stock_deducted = true;
-            }
 
-            // Mark receipt as verified
-            $order->payment_status = 'verified';
-            $order->payment_verified_by = $authUser->id;
-            $order->payment_verified_at = now();
-            $order->save();
+                // Deduct stock if not yet deducted. Throws (and rolls back) when
+                // the stock is insufficient instead of silently overselling.
+                if (!$order->stock_deducted) {
+                    StockService::deductOrderItems($order);
+                    $order->stock_deducted = true;
+                }
 
-            ActivityLogService::log(
-                'verify_receipt',
-                'pembayaran',
-                "Verifikasi bukti pembayaran untuk Order #{$order->id}",
-                $order->id
-            );
+                // Mark receipt as verified
+                $order->payment_status = 'verified';
+                $order->payment_verified_by = $authUser->id;
+                $order->payment_verified_at = now();
+                $order->save();
 
-            return redirect()->route('pembayaran.detail.order', $order->id)
-                ->with('success', 'Bukti pembayaran berhasil diverifikasi.');
-        });
+                ActivityLogService::log(
+                    'verify_receipt',
+                    'pembayaran',
+                    "Verifikasi bukti pembayaran untuk Order #{$order->id}",
+                    $order->id
+                );
+
+                return redirect()->route('pembayaran.detail.order', $order->id)
+                    ->with('success', 'Bukti pembayaran berhasil diverifikasi.');
+            });
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Verifikasi pembayaran gagal: ' . $e->getMessage());
+        }
     }
 
     public function rejectReceipt(Request $request, Order $order)

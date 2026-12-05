@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\Product;
 use App\Services\MidtransService;
+use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -82,44 +82,46 @@ class MidtransController extends Controller
         $paymentType = $result['payment_type'] ?? 'midtrans';
         $grossAmount = (int) round((float) ($result['gross_amount'] ?? $order->sisa_tagihan));
 
-        DB::transaction(function () use ($order, $grossAmount, $paymentType, $transactionId) {
-            $order = Order::lockForUpdate()->findOrFail($order->id);
+        try {
+            DB::transaction(function () use ($order, $grossAmount, $paymentType, $transactionId) {
+                $order = Order::lockForUpdate()->findOrFail($order->id);
 
-            // Deduct stock if not yet deducted
-            if (!$order->stock_deducted) {
-                $order->loadMissing('items.product');
-                foreach ($order->items as $item) {
-                    if ($item->product_id) {
-                        $p = Product::lockForUpdate()->find($item->product_id);
-                        if ($p) {
-                            $p->decrement('stock', min($p->stock, $item->quantity));
-                        }
-                    }
+                // Deduct stock if not yet deducted. Throws (and rolls back) when
+                // the stock is insufficient instead of silently overselling.
+                if (!$order->stock_deducted) {
+                    StockService::deductOrderItems($order);
+                    $order->stock_deducted = true;
                 }
-                $order->stock_deducted = true;
-            }
 
-            // Create payment record if not yet created
-            $exists = Payment::where('order_id', $order->id)
-                ->where('keterangan', 'like', "%{$transactionId}%")
-                ->exists();
+                // Create payment record if not yet created
+                $exists = Payment::where('order_id', $order->id)
+                    ->where('keterangan', 'like', "%{$transactionId}%")
+                    ->exists();
 
-            if (!$exists) {
-                Payment::create([
-                    'order_id'      => $order->id,
-                    'user_id'       => $order->user_id,
-                    'jumlah'        => $grossAmount > 0 ? $grossAmount : $order->sisa_tagihan,
-                    'metode'        => substr('midtrans_' . $paymentType, 0, 30),
-                    'bukti'         => null,
-                    'keterangan'    => 'Pembayaran Midtrans (' . $transactionId . ')',
-                    'tanggal_bayar' => now(),
-                ]);
-            }
+                if (!$exists) {
+                    Payment::create([
+                        'order_id'      => $order->id,
+                        'user_id'       => $order->user_id,
+                        'jumlah'        => $grossAmount > 0 ? $grossAmount : $order->sisa_tagihan,
+                        'metode'        => substr('midtrans_' . $paymentType, 0, 30),
+                        'bukti'         => null,
+                        'keterangan'    => 'Pembayaran Midtrans (' . $transactionId . ')',
+                        'tanggal_bayar' => now(),
+                    ]);
+                }
 
-            $order->payment_status = 'verified';
-            $order->payment_verified_at = now();
-            $order->save();
-        });
+                $order->payment_status = 'verified';
+                $order->payment_verified_at = now();
+                $order->save();
+            });
+        } catch (\Throwable $e) {
+            Log::error('Midtrans client callback failed for Order #' . $order->id . ': ' . $e->getMessage());
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Pembayaran tidak dapat dikonfirmasi: ' . $e->getMessage(),
+            ], 422);
+        }
 
         return response()->json([
             'status'  => 'success',
