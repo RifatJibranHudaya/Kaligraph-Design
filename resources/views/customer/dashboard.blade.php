@@ -14,10 +14,24 @@
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border-color);
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
     z-index: 1000;
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  }
+
+  .customer-navbar-spacer {
+    height: 71px;
+    width: 100%;
+  }
+
+  @media (max-width: 900px) {
+    .customer-navbar-spacer {
+      height: 67px;
+    }
   }
 
   .nav-brand {
@@ -887,6 +901,7 @@
     </button>
   </div>
 </nav>
+<div class="customer-navbar-spacer" id="customerNavbarSpacer" aria-hidden="true"></div>
 
 <!-- Side Drawer Backdrop -->
 <div class="side-drawer-backdrop" id="sideDrawerBackdrop" onclick="closeSideNav()"></div>
@@ -1076,7 +1091,6 @@
             <tr>
               <th>No. Order</th>
               <th>Tanggal</th>
-              <th>Cabang / Showroom</th>
               <th>Items Pesanan</th>
               <th>Total Biaya</th>
               <th>Status Pengerjaan</th>
@@ -1102,7 +1116,6 @@
               <tr>
                 <td><span class="order-id-badge">#ORD-{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}</span></td>
                 <td><i class="bi bi-calendar3" style="font-size:11px; margin-right:4px;"></i>{{ $order->created_at->format('d M Y, H:i') }}</td>
-                <td><i class="bi bi-building" style="font-size:11px; margin-right:4px;"></i>{{ $order->branch ? $order->branch->nama_cabang : 'Pusat' }}</td>
                 <td>
                   @if($order->items->count() > 0)
                     <i class="bi bi-box-seam" style="font-size:11px; margin-right:4px;"></i>{{ $order->items->pluck('product.nama')->filter()->join(', ') ?: 'Pesanan Custom' }}
@@ -1355,5 +1368,20 @@
       closeSideNav();
     }
   });
+
+  function syncCustomerNavbarSpacer() {
+    const nav = document.querySelector('nav.customer-navbar');
+    const spacer = document.getElementById('customerNavbarSpacer');
+    if (nav && spacer) {
+      spacer.style.height = nav.offsetHeight + 'px';
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncCustomerNavbarSpacer);
+  } else {
+    syncCustomerNavbarSpacer();
+  }
+  window.addEventListener('resize', syncCustomerNavbarSpacer);
 </script>
 @endsection

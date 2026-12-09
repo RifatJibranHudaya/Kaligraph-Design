@@ -67,10 +67,10 @@
               <td><span class="badge badge-success">{{ $b->orders_count }} Order</span></td>
               <td>
                 <div style="display:flex; gap:6px;">
-                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditModal({{ $b->id }}, '{{ addslashes($b->nama_cabang) }}', '{{ addslashes($b->alamat ?? '') }}', `{{ addslashes($b->map_iframe ?? '') }}`)">
+                  <button type="button" class="btn btn-sm btn-secondary" data-id="{{ $b->id }}" data-nama="{{ $b->nama_cabang }}" data-alamat="{{ $b->alamat }}" data-iframe="{{ $b->map_iframe }}" onclick="openEditModal(this)">
                     <i class="bi bi-pencil-square"></i> Edit
                   </button>
-                  <form method="POST" action="{{ route('branches.destroy', $b->id) }}" onsubmit="return confirm('Hapus cabang {{ $b->nama_cabang }}?')">
+                  <form method="POST" action="{{ route('branches.destroy', $b->id) }}" data-nama="{{ $b->nama_cabang }}" onsubmit="return confirm('Hapus cabang ' + this.dataset.nama + '?')">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
@@ -135,11 +135,12 @@
 </div>
 
 <script>
-function openEditModal(id, nama, alamat, iframe) {
-  document.getElementById('editBranchForm').action = "{{ url('branches') }}/" + id;
-  document.getElementById('edit_nama_cabang').value = nama;
-  document.getElementById('edit_alamat').value = alamat;
-  document.getElementById('edit_map_iframe').value = iframe;
+function openEditModal(btn) {
+  const data = btn.dataset;
+  document.getElementById('editBranchForm').action = "{{ url('branches') }}/" + data.id;
+  document.getElementById('edit_nama_cabang').value = data.nama || '';
+  document.getElementById('edit_alamat').value = data.alamat || '';
+  document.getElementById('edit_map_iframe').value = data.iframe || '';
   document.getElementById('editBranchModal').style.display = 'flex';
 }
 

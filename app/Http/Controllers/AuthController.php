@@ -87,9 +87,45 @@ class AuthController extends Controller
             return redirect()->route('customer.dashboard');
         }
         if ($request->filled('redirect')) {
-            session(['url.intended' => $request->query('redirect')]);
+            $redirect = trim((string) $request->query('redirect'));
+
+            // Cegah open redirect: hanya terima path internal atau URL absolut
+            // dengan host yang sama dengan aplikasi ini.
+            if ($this->isSafeRedirect($redirect)) {
+                session(['url.intended' => $redirect]);
+            }
         }
         return view('auth.login-customer');
+    }
+
+    /**
+     * Validasi tujuan redirect agar tidak mengarah ke domain eksternal
+     * (mencegah open redirect / phishing setelah login).
+     */
+    private function isSafeRedirect(string $url): bool
+    {
+        if ($url === '') {
+            return false;
+        }
+
+        // Path relatif internal: /path, tetapi bukan //evil.test atau /\evil
+        if (str_starts_with($url, '/')) {
+            return ! str_starts_with($url, '//') && ! str_starts_with($url, '/\\');
+        }
+
+        $parts = parse_url($url);
+
+        if ($parts === false || empty($parts['host'])) {
+            return false;
+        }
+
+        $scheme = strtolower($parts['scheme'] ?? '');
+
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+
+        return strcasecmp($parts['host'], request()->getHost()) === 0;
     }
 
     /**

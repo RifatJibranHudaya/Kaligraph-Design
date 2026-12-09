@@ -34,7 +34,12 @@ class UserController extends Controller
             'branch_id' => 'nullable|exists:branches,id',
         ]);
 
+        if ($denied = $this->authorizeLevelAssignment($validated['level'])) {
+            return back()->with('error', $denied)->withInput();
+        }
+
         $validated['password'] = Hash::make($validated['password']);
+        $validated['user_type'] = 'admin';
 
         $user = User::create($validated);
 
@@ -53,6 +58,22 @@ class UserController extends Controller
             'level'     => 'required|in:superadmin,owner,admin,kasir',
             'branch_id' => 'nullable|exists:branches,id',
         ]);
+
+        $actor = auth()->user();
+        $isSelf = $actor && $actor->id === $user->id;
+
+        // Cegah eskalasi hak akses: akun hanya boleh mengelola level di bawahnya.
+        if ($targetDenied = $this->authorizeTargetManagement($user)) {
+            return back()->with('error', $targetDenied)->withInput();
+        }
+
+        if ($isSelf && $validated['level'] !== $user->level) {
+            return back()->with('error', 'Anda tidak dapat mengubah level/role akun Anda sendiri.')->withInput();
+        }
+
+        if ($denied = $this->authorizeLevelAssignment($validated['level'])) {
+            return back()->with('error', $denied)->withInput();
+        }
 
         if (empty($validated['password'])) {
             unset($validated['password']);
@@ -73,6 +94,10 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
+        if ($targetDenied = $this->authorizeTargetManagement($user)) {
+            return back()->with('error', $targetDenied);
+        }
+
         $username = $user->username;
         $id = $user->id;
 
@@ -81,5 +106,43 @@ class UserController extends Controller
         ActivityLogService::log('delete_user', 'users', "User '{$username}' dihapus", $id);
 
         return back()->with('success', "Pengguna '{$username}' berhasil dihapus.");
+    }
+
+    /**
+     * Hanya superadmin yang boleh membuat akun superadmin/owner.
+     * Staf lain (termasuk pemegang izin "users") tidak boleh menaikkan level
+     * dirinya sendiri maupun orang lain ke level tersebut.
+     */
+    private function authorizeLevelAssignment(string $level): ?string
+    {
+        $actor = auth()->user();
+
+        if (! $actor) {
+            return 'Sesi Anda telah berakhir. Silakan login kembali.';
+        }
+
+        if (in_array($level, ['superadmin', 'owner'], true) && ! $actor->isSuperadmin()) {
+            return 'Hanya Superadmin yang dapat menetapkan level Superadmin atau Owner.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Akun superadmin/owner hanya boleh dikelola oleh superadmin.
+     */
+    private function authorizeTargetManagement(User $target): ?string
+    {
+        $actor = auth()->user();
+
+        if (! $actor) {
+            return 'Sesi Anda telah berakhir. Silakan login kembali.';
+        }
+
+        if (in_array($target->level, ['superadmin', 'owner'], true) && ! $actor->isSuperadmin()) {
+            return 'Akun Superadmin/Owner hanya dapat dikelola oleh Superadmin.';
+        }
+
+        return null;
     }
 }

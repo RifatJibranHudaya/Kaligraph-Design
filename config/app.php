@@ -60,6 +60,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Reverse Proxies
+    |--------------------------------------------------------------------------
+    |
+    | Daftar IP proxy/load balancer yang dipercaya (dipisah koma). Nilai
+    | default hanya localhost sehingga header X-Forwarded-* tidak bisa
+    | dipalsukan dari internet. Jangan gunakan '*' kecuali aplikasi benar-benar
+    | hanya dapat diakses melalui proxy tepercaya.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

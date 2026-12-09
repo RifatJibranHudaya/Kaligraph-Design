@@ -16,7 +16,7 @@ Aplikasi memisahkan dua jalur transaksi secara tegas dari katalog hingga pemanta
 
 2. **Jalur Order Online / E-Commerce (`ecommerce` / `midtrans`)**
    - Untuk produk siap kirim (*ready stock*) dengan manajemen stok atomik (`lockForUpdate`), SKU, keranjang belanja, dan fitur **Beli Langsung** via **Midtrans Snap** (QRIS, VA Bank, GoPay, Kartu Kredit/Debit).
-   - Mendukung pengiriman **seluruh wilayah Indonesia** (API Wilayah Emsifa via proxy lokal + fallback cache): 6 area lokal Jawa Tengah menggunakan tarif khusus dari master `shipping_rates`, dan seluruh wilayah Indonesia lainnya otomatis menggunakan tarif default nasional (`DEFAULT_SHIPPING_COST`, default `Rp 35.000`).
+   - Mendukung pengiriman **seluruh wilayah Indonesia** (API Wilayah Emsifa via proxy lokal + fallback cache): area lokal Jawa Tengah menggunakan tarif khusus dari master `shipping_rates`, dan seluruh wilayah Indonesia lainnya otomatis menggunakan tarif default nasional. **Seluruh tarif area maupun tarif nasional default dapat diubah kapan saja oleh admin melalui menu `Pengaturan Ongkir` (`/settings/ongkir`)** tanpa perlu mengubah file konfigurasi.
    - Tombol kembali pada halaman pembayaran Midtrans (baik tombol UI maupun tombol Back browser) diarahkan ke `/customer/dashboard`.
    - Alur status: `Menunggu Pembayaran` $\rightarrow$ `Perlu Dikemas` $\rightarrow$ `Sedang Dikirim` (input kurir & nomor resi) $\rightarrow$ `Selesai` (atau `Dibatalkan` / kedaluwarsa otomatis dengan pengembalian stok idempoten).
 
@@ -28,10 +28,10 @@ Aplikasi memisahkan dua jalur transaksi secara tegas dari katalog hingga pemanta
 - **Manajemen Produk (`/produk`)**: CRUD produk dual-submodule, input Rupiah format pemisah ribuan titik (`.`), mode tampilan harga (`range_only`, `calculator_only`, `both`), tarif per $\text{m}^2$, luas minimum, spesifikasi berat/dimensi, serta penyesuaian stok cepat.
 - **Status Pengerjaan & Pembayaran (`/status-order`, `/pembayaran`)**: Pemisahan submodul *Manual* vs *Midtrans*, pencatatan order manual beritem terstruktur (anti *phantom order*), pencatatan pembayaran DP/pelunasan, verifikasi bukti transfer, sinkronisasi status API Midtrans, input resi pengiriman, dan cetak nota.
 - **Portal Pelanggan (`/customer/dashboard`, `/customer/cart`, `/customer/order/{order}/midtrans`)**: Riwayat pesanan, keranjang belanja, halaman checkout/pembayaran Midtrans khusus dengan alamat pengiriman nasional, upload bukti transfer untuk order manual, dan pembatalan pesanan belum dibayar (stok kembali otomatis).
-- **Autentikasi Dual-Portal & Keamanan**: Login terpisah Pelanggan vs Admin/Staf, reset password via **OTP Email 6-digit** (kedaluwarsa 10 menit, cooldown 60 detik, rate-limited), RBAC per user & level pelanggan, security headers (CSP, `X-Frame-Options`, `nosniff`), dan audit trail **Activity Log** (export & auto-archive CSV).
-- **Notifikasi Otomatis (Email & Bot Telegram)**:
-  - **Email Transaksional**: Kode OTP reset password, konfirmasi order baru, pembayaran diterima, dan perubahan status order.
+- **Autentikasi Dual-Portal & Keamanan**: Login terpisah Pelanggan vs Admin/Staf, reset password via **OTP Email 6-digit** (disimpan sebagai hash, kedaluwarsa 10 menit, maksimum 5 percobaan, cooldown 60 detik, rate-limited), RBAC per user & level pelanggan dengan pembatasan eskalasi level, proteksi open redirect pada login pelanggan, sanitasi iframe peta Google Maps, security headers (CSP, `X-Frame-Options`, `nosniff`), trusted proxy yang dapat dikonfigurasi, dan audit trail **Activity Log** (export & auto-archive CSV).
+- **Notifikasi Order (Telegram)**:
   - **Channel/Bot Telegram Admin**: Order baru (manual/online beserta rincian item & tautan detail admin), perubahan status, pembayaran masuk, bukti bayar diunggah/diverifikasi, resi diinput, dan order kedaluwarsa.
+  - **Email transaksional HANYA untuk OTP reset password.** Email konfirmasi order, pembayaran, dan perubahan status tidak lagi dikirim agar pelanggan tidak menerima email transaksional non-esensial.
 - **Standar UI Konsisten**: Menggunakan desain bersih berbasis `Plus Jakarta Sans`, mode terang/gelap, dan **100% Bootstrap Icons v1.11.3** di seluruh antarmuka web.
 
 ---
@@ -88,7 +88,12 @@ Aplikasi memisahkan dua jalur transaksi secara tegas dari katalog hingga pemanta
    TELEGRAM_BOT_TOKEN=
    TELEGRAM_CHANNEL_ID=
    TELEGRAM_CHAT_ID=
-   ORDER_EMAIL_NOTIFICATIONS=true
+   # Email transaksional order dinonaktifkan permanen; email hanya untuk OTP.
+   ORDER_EMAIL_NOTIFICATIONS=false
+
+   # Daftar IP reverse proxy/load balancer tepercaya (opsional, pisah koma).
+   # Jangan isi '*' kecuali aplikasi hanya diakses melalui proxy tepercaya.
+   TRUSTED_PROXIES=
    ```
 
 3. **Generate Key, Storage Link & Migrasi Database**
@@ -151,6 +156,7 @@ Aplikasi memisahkan dua jalur transaksi secara tegas dari katalog hingga pemanta
 - `GET /akses` — Matriks hak akses staf & level pelanggan
 - `GET /activity-log` — Audit log, export CSV, dan arsip log
 - `GET/POST /settings/whatsapp` — Pengaturan nomor WhatsApp global
+- `GET/POST/PUT/DELETE /settings/ongkir` — Pengaturan ongkos kirim dinamis (tarif area + tarif nasional default, toggle aktif/nonaktif, input Rupiah `15.000`)
 
 ---
 
@@ -169,6 +175,9 @@ Mencakup pengujian di `tests/Feature/`:
 - `DualProductSubmoduleTest.php` — Submodul `custom_wa` vs `ecommerce`, stok, Midtrans guard, pembatalan order, OTP rate limit, alamat pengiriman, filter submodul.
 - `OrderPaymentHardeningTest.php` — Signature webhook Midtrans, idempotensi pembayaran, verifikasi server-side, expiry & pengembalian stok.
 - `PhaseOneAndTwoTest.php` — Keamanan upload, validasi nominal, transaksi atomik.
+- `SecurityHardeningTest.php` — Anti open redirect login pelanggan, pembatasan eskalasi level staf, proteksi akun non-pelanggan, sanitasi iframe peta (stored XSS), pengaturan ongkir admin berformat Rupiah, pembayaran Midtrans sebagian tidak menandai lunas, anti inflasi stok, dan OTP tersimpan sebagai hash dengan penghitung percobaan.
+
+**Total baseline:** `56 tests passed / 270 assertions`.
 
 ---
 

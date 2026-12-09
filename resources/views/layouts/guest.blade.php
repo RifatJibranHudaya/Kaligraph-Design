@@ -77,9 +77,13 @@
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
+    html {
+      scroll-padding-top: 84px;
+    }
+
     html, body {
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
       background-color: var(--bg-main);
       color: var(--text-body);
       min-height: 100vh;
@@ -173,8 +177,11 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border-color);
-      position: sticky;
+      position: fixed;
       top: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
       z-index: 1000;
       box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
     }

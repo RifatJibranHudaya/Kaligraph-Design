@@ -12,10 +12,17 @@
     background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border-color);
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
     z-index: 1000;
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  }
+  .customer-navbar-spacer {
+    height: 71px;
+    width: 100%;
   }
   .nav-brand {
     display: flex; align-items: center; gap: 12px;
@@ -134,6 +141,7 @@
     <i class="bi bi-arrow-left"></i> Kembali
   </a>
 </nav>
+<div class="customer-navbar-spacer" aria-hidden="true"></div>
 
 <div class="cart-container">
   <h1 class="cart-title"><i class="bi bi-cart3" style="margin-right:8px;"></i> Keranjang Belanja</h1>

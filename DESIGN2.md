@@ -1,5 +1,5 @@
 ---
-version: 2.0.0
+version: 2.1.0
 name: kafa-advertising-design-system
 description: >
   Sistem desain resmi aplikasi web dagang & manajemen order Kafa Advertising (Kaligraph Design).
@@ -136,7 +136,7 @@ Seluruh antarmuka web aplikasi **wajib menggunakan Bootstrap Icons v1.11.3** (`b
   - Tombol Back browser (`popstate`) diarahkan otomatis ke `/customer/dashboard` agar pelanggan tidak tersesat kembali ke form pembelian dan membuat order ganda.
 - **Formulir Alamat Pengiriman Seluruh Indonesia**:
   - Dropdown bertingkat Provinsi $\rightarrow$ Kabupaten/Kota $\rightarrow$ Kecamatan $\rightarrow$ Kelurahan/Desa (API Emsifa via proxy Laravel + cache).
-  - Lookup ongkos kirim otomatis tanpa batasan wilayah: area lokal Jawa Tengah (Semarang, Demak, Kudus, Jepara, Grobogan) memakai tarif khusus di tabel `shipping_rates`, sedangkan seluruh kabupaten/kota lain di Indonesia otomatis menggunakan tarif default nasional (`config('shop.default_shipping_cost')`, default `Rp 35.000`).
+  - Lookup ongkos kirim otomatis tanpa batasan wilayah: area lokal Jawa Tengah (Semarang, Demak, Kudus, Jepara, Grobogan) memakai tarif khusus di tabel `shipping_rates`, sedangkan seluruh kabupaten/kota lain di Indonesia otomatis menggunakan tarif default nasional. Kedua jenis tarif ini **dapat diubah admin dari menu `Pengaturan Ongkir`** (`/settings/ongkir`) tanpa mengubah kode/konfigurasi.
 - **Panel Ringkasan & Snap Trigger**:
   - Menampilkan total produk, ongkos kirim, total terbayar, sisa tagihan, tombol *Bayar Sekarang via Midtrans*, tombol *Cek / Sinkronkan Status Pembayaran*, *Kembali ke Dashboard*, dan *Batalkan Pesanan*.
 
@@ -144,6 +144,7 @@ Seluruh antarmuka web aplikasi **wajib menggunakan Bootstrap Icons v1.11.3** (`b
 - **Sidebar Gelap Fixed (`260px`)**: Collapse ke drawer slide-over pada layar `<= 768px`.
 - **Input Nominal Rupiah**: Input harga/nominal menggunakan pemisah ribuan titik (`15.000`) di frontend (`.rupiah-mask`) dan disanitasi menjadi integer murni di server (`FormRequest::prepareForValidation`).
 - **Status Order Terpisah**: Tab filter submodul `Semua`, `Manual (WA & Nota)`, dan `Online (Midtrans)` dengan badge counter akurat per status (`order`, `on_progress`, `dikemas`, `dikirim`, `selesai`, `cancelled`).
+- **Pengaturan Ongkos Kirim (`/settings/ongkir`)**: Halaman admin bergaya kartu dua kolom untuk menambah tarif area (nama area, kata kunci kabupaten/kota, biaya) dan mengubah tarif nasional default. Seluruh input nominal memakai mask Rupiah `15.000`; daftar tarif ditampilkan dalam tabel dengan badge status aktif/nonaktif, aksi Edit (modal), Aktifkan/Nonaktifkan, dan Hapus. Ikon navigasi menggunakan `bi-truck`.
 
 ---
 

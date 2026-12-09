@@ -18,8 +18,7 @@ class WilayahController extends Controller
     {
         $provinces = Cache::remember('wilayah_provinces', 86400, function () {
             try {
-                $response = Http::withoutVerifying()
-                    ->timeout(8)
+                $response = Http::timeout(8)
                     ->get(self::BASE_URL . '/provinces.json');
 
                 if ($response->successful()) {
@@ -78,8 +77,7 @@ class WilayahController extends Controller
     {
         $regencies = Cache::remember("wilayah_regencies_{$provinceId}", 86400, function () use ($provinceId) {
             try {
-                $response = Http::withoutVerifying()
-                    ->timeout(8)
+                $response = Http::timeout(8)
                     ->get(self::BASE_URL . "/regencies/{$provinceId}.json");
 
                 if ($response->successful()) {
@@ -102,8 +100,7 @@ class WilayahController extends Controller
     {
         $districts = Cache::remember("wilayah_districts_{$regencyId}", 86400, function () use ($regencyId) {
             try {
-                $response = Http::withoutVerifying()
-                    ->timeout(8)
+                $response = Http::timeout(8)
                     ->get(self::BASE_URL . "/districts/{$regencyId}.json");
 
                 if ($response->successful()) {
@@ -126,8 +123,7 @@ class WilayahController extends Controller
     {
         $villages = Cache::remember("wilayah_villages_{$districtId}", 86400, function () use ($districtId) {
             try {
-                $response = Http::withoutVerifying()
-                    ->timeout(8)
+                $response = Http::timeout(8)
                     ->get(self::BASE_URL . "/villages/{$districtId}.json");
 
                 if ($response->successful()) {
@@ -196,8 +192,8 @@ class WilayahController extends Controller
             }
         }
 
-        $defaultCost = max(1, (int) config('shop.default_shipping_cost', 35000));
-        $defaultArea = trim((string) config('shop.default_shipping_area', 'Pengiriman Nasional'));
+        $defaultCost = \App\Models\ShippingRate::defaultCost();
+        $defaultArea = \App\Models\ShippingRate::defaultArea();
 
         return response()->json([
             'available'       => true,

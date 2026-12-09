@@ -10,10 +10,25 @@
     backdrop-filter: blur(14px) !important;
     -webkit-backdrop-filter: blur(14px) !important;
     border-bottom: 1px solid var(--border-color, #dee3e9) !important;
-    position: sticky !important;
+    position: fixed !important;
     top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
     z-index: 1000 !important;
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .guest-navbar-spacer {
+    height: 71px;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 900px) {
+    .guest-navbar-spacer {
+      height: 67px;
+    }
   }
 
   .nav-brand {
@@ -242,6 +257,7 @@
     </button>
   </div>
 </nav>
+<div class="guest-navbar-spacer" id="guestNavbarSpacer" aria-hidden="true"></div>
 
 <!-- ─── Mobile Side Drawer Backdrop ─── -->
 <div class="side-drawer-backdrop" id="sideDrawerBackdrop" onclick="closeSideNav()"></div>
@@ -368,4 +384,19 @@
       closeSideNav();
     }
   });
+
+  function syncGuestNavbarSpacer() {
+    const nav = document.querySelector('nav.navbar');
+    const spacer = document.getElementById('guestNavbarSpacer');
+    if (nav && spacer) {
+      spacer.style.height = nav.offsetHeight + 'px';
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncGuestNavbarSpacer);
+  } else {
+    syncGuestNavbarSpacer();
+  }
+  window.addEventListener('resize', syncGuestNavbarSpacer);
 </script>

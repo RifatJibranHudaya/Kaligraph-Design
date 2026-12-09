@@ -8,7 +8,6 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\ActivityLogService;
 use App\Services\CartService;
-use App\Services\MidtransService;
 use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -228,14 +227,13 @@ class CartController extends Controller
 
             OrderNotifier::orderCreated($order, 'Beli Langsung');
 
-            // Generate Snap Token
-            $midtransService = new MidtransService();
-            $snapToken = $midtransService->createSnapToken($order, $serverTotal);
-
+            // Tagihan Snap TIDAK dibuat di sini. Alamat & ongkir wajib diisi
+            // lebih dulu di halaman pembayaran, baru token Snap dibuat dengan
+            // nominal final (produk + ongkir). Ini mencegah tagihan lama yang
+            // belum termasuk ongkir dan mencegah order gagal saat API down.
             return response()->json([
                 'status'       => 'success',
                 'order_id'     => $order->id,
-                'snap_token'   => $snapToken,
                 'redirect_url' => route('customer.order.midtrans', $order->id),
             ]);
         } catch (\Throwable $e) {

@@ -18,11 +18,12 @@ class BranchController extends Controller
     {
         $validated = $request->validate([
             'nama_cabang' => 'required|string|max:100',
-            'alamat'      => 'nullable|string',
-            'map_url'     => 'nullable|string',
-            'map_iframe'  => 'nullable|string',
+            'alamat'      => 'nullable|string|max:255',
+            'map_url'     => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
+            'map_iframe'  => 'nullable|string|max:5000',
         ], [
             'nama_cabang.required' => 'Nama cabang toko wajib diisi.',
+            'map_url.url'          => 'URL peta tidak valid.',
         ]);
 
         $branch = Branch::create($validated);
@@ -36,11 +37,12 @@ class BranchController extends Controller
     {
         $validated = $request->validate([
             'nama_cabang' => 'required|string|max:100',
-            'alamat'      => 'nullable|string',
-            'map_url'     => 'nullable|string',
-            'map_iframe'  => 'nullable|string',
+            'alamat'      => 'nullable|string|max:255',
+            'map_url'     => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
+            'map_iframe'  => 'nullable|string|max:5000',
         ], [
             'nama_cabang.required' => 'Nama cabang toko wajib diisi.',
+            'map_url.url'          => 'URL peta tidak valid.',
         ]);
 
         $branch->update($validated);

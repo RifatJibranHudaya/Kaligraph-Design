@@ -20,10 +20,17 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 100;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 1000;
     box-shadow: 0 1px 6px rgba(0,0,0,.06);
+  }
+  .co-nav-spacer {
+    height: 60px;
+    width: 100%;
   }
   .co-nav-brand {
     display: flex;
@@ -420,6 +427,7 @@
     </a>
     <a href="{{ route('customer.dashboard') }}" class="co-nav-back"><i class="bi bi-arrow-left"></i> Dashboard</a>
   </nav>
+  <div class="co-nav-spacer" aria-hidden="true"></div>
 
   <div class="co-body">
 

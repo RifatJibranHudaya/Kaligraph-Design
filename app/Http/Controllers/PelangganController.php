@@ -63,6 +63,10 @@ class PelangganController extends Controller
      */
     public function update(Request $request, User $pelanggan)
     {
+        if (! $pelanggan->isCustomer()) {
+            return back()->with('error', 'Akun ini bukan akun pelanggan dan tidak dapat diubah melalui menu Data Pelanggan.');
+        }
+
         $validated = $request->validate([
             'username' => 'required|string|max:50|unique:users,username,' . $pelanggan->id,
             'email'    => 'required|email|max:100|unique:users,email,' . $pelanggan->id,
@@ -93,6 +97,10 @@ class PelangganController extends Controller
      */
     public function destroy(User $pelanggan)
     {
+        if (! $pelanggan->isCustomer()) {
+            return back()->with('error', 'Akun ini bukan akun pelanggan dan tidak dapat dihapus melalui menu Data Pelanggan.');
+        }
+
         $username = $pelanggan->username;
         $id = $pelanggan->id;
 

@@ -78,10 +78,13 @@ class OrderService
             $order = Order::lockForUpdate()->findOrFail($order->id);
             $oldStatus = $order->status;
 
-            // If changing TO cancelled, always return stock for order items
+            // If changing TO cancelled, return stock hanya jika stok memang
+            // pernah dipotong untuk order ini (mencegah inflasi stok).
             if ($newStatus === Order::STATUS_CANCELLED && $oldStatus !== Order::STATUS_CANCELLED) {
-                StockService::returnStock($order);
-                $order->stock_deducted = false;
+                if ($order->stock_deducted) {
+                    StockService::returnStock($order);
+                    $order->stock_deducted = false;
+                }
             }
 
             // If changing FROM cancelled to active status, re-deduct stock if needed

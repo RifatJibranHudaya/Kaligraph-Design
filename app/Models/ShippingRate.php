@@ -47,6 +47,23 @@ class ShippingRate extends Model
     }
 
     /**
+     * Tarif default nasional (dapat diubah admin melalui Pengaturan Ongkir).
+     */
+    public static function defaultCost(): int
+    {
+        $value = Setting::get('default_shipping_cost', config('shop.default_shipping_cost', 35000));
+
+        return max(1, (int) preg_replace('/[^0-9]/', '', (string) $value));
+    }
+
+    public static function defaultArea(): string
+    {
+        $value = trim((string) Setting::get('default_shipping_area', config('shop.default_shipping_area', 'Pengiriman Nasional')));
+
+        return $value !== '' ? $value : 'Pengiriman Nasional';
+    }
+
+    /**
      * Selesaikan tarif pengiriman untuk kabupaten/kota manapun di Indonesia.
      * Menggunakan tarif lokal di database jika cocok, atau fallback ke tarif nasional default.
      *
@@ -64,8 +81,8 @@ class ShippingRate extends Model
             ];
         }
 
-        $defaultCost = max(1, (int) config('shop.default_shipping_cost', 35000));
-        $defaultArea = trim((string) config('shop.default_shipping_area', 'Pengiriman Nasional'));
+        $defaultCost = self::defaultCost();
+        $defaultArea = self::defaultArea();
 
         return [
             'area_name'   => $defaultArea . ' — ' . trim($regencyName),

@@ -1170,6 +1170,9 @@
       <a href="{{ route('settings.whatsapp') }}" class="menu-item {{ request()->routeIs('settings.whatsapp*') ? 'active' : '' }}">
         <i class="bi bi-whatsapp icon"></i> Pengaturan Kontak WA
       </a>
+      <a href="{{ route('settings.shipping') }}" class="menu-item {{ request()->routeIs('settings.shipping*') ? 'active' : '' }}">
+        <i class="bi bi-truck icon"></i> Pengaturan Ongkir
+      </a>
       @endif
 
       <a href="{{ route('home') }}" target="_blank" class="menu-item">

@@ -429,11 +429,22 @@ class MidtransService
                 $lockedOrder->stock_deducted = true;
             }
 
-            $lockedOrder->payment_status = 'verified';
-            $lockedOrder->payment_verified_at = now();
+            // Hanya tandai LUNAS jika total pembayaran sudah menutup grand total
+            // (produk + ongkir). Pembayaran sebagian tidak boleh mengubah status
+            // order menjadi "Perlu Dikemas".
+            $totalPaid = (int) $lockedOrder->payments()->sum('jumlah');
+            $sisaTagihan = max(0, (int) $lockedOrder->grand_total - $totalPaid);
 
-            if ($lockedOrder->status === Order::STATUS_ORDER) {
-                $lockedOrder->status = Order::STATUS_DIKEMAS;
+            if ($sisaTagihan <= 0) {
+                $lockedOrder->payment_status = 'verified';
+                $lockedOrder->payment_verified_at = now();
+
+                if ($lockedOrder->status === Order::STATUS_ORDER) {
+                    $lockedOrder->status = Order::STATUS_DIKEMAS;
+                }
+            } elseif ($lockedOrder->payment_status !== 'verified') {
+                // Pembayaran belum menutup tagihan (mis. token lama tanpa ongkir).
+                $lockedOrder->payment_status = 'pending';
             }
 
             $lockedOrder->save();
@@ -456,6 +467,12 @@ class MidtransService
             $locked = Order::lockForUpdate()->findOrFail($order->id);
 
             if ($locked->payment_status === 'verified') {
+                return false;
+            }
+
+            // Order yang sudah menerima pembayaran (termasuk sebagian) tidak
+            // boleh dibatalkan otomatis; perlu penanganan manual admin.
+            if ((int) $locked->payments()->sum('jumlah') > 0) {
                 return false;
             }
 

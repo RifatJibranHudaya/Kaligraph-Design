@@ -62,12 +62,14 @@ class ForgotPasswordController extends Controller
             ->where('is_used', false)
             ->update(['is_used' => true]);
 
-        // Insert new OTP record (valid for 10 minutes)
+        // Insert new OTP record (valid for 10 minutes).
+        // Kode disimpan sebagai hash agar tidak terbaca bila database bocor.
         DB::table('password_otp_codes')->insert([
             'email'      => $email,
-            'otp_code'   => $otp,
+            'otp_code'   => Hash::make($otp),
             'expires_at' => Carbon::now()->addMinutes(10),
             'is_used'    => false,
+            'attempts'   => 0,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
         ]);
@@ -125,7 +127,6 @@ class ForgotPasswordController extends Controller
 
         $otpRecord = DB::table('password_otp_codes')
             ->where('email', $email)
-            ->where('otp_code', trim($request->otp_code))
             ->where('is_used', false)
             ->where('expires_at', '>', Carbon::now())
             ->latest('id')
@@ -133,6 +134,37 @@ class ForgotPasswordController extends Controller
 
         if (!$otpRecord) {
             return back()->withErrors(['otp_code' => 'Kode OTP salah atau telah kadaluarsa. Silakan coba lagi.'])->withInput();
+        }
+
+        $attempts = (int) ($otpRecord->attempts ?? 0);
+        $maxAttempts = 5;
+
+        if ($attempts >= $maxAttempts) {
+            DB::table('password_otp_codes')
+                ->where('id', $otpRecord->id)
+                ->update(['is_used' => true, 'updated_at' => Carbon::now()]);
+
+            return back()->withErrors(['otp_code' => 'Kode OTP telah dinonaktifkan karena terlalu banyak percobaan. Silakan minta kode baru.'])->withInput();
+        }
+
+        if (! Hash::check(trim((string) $request->otp_code), (string) $otpRecord->otp_code)) {
+            $newAttempts = $attempts + 1;
+
+            $update = ['attempts' => $newAttempts, 'updated_at' => Carbon::now()];
+
+            if ($newAttempts >= $maxAttempts) {
+                $update['is_used'] = true;
+            }
+
+            DB::table('password_otp_codes')
+                ->where('id', $otpRecord->id)
+                ->update($update);
+
+            $message = $newAttempts >= $maxAttempts
+                ? 'Kode OTP salah. Batas percobaan tercapai, silakan minta kode OTP baru.'
+                : 'Kode OTP salah. Sisa percobaan: ' . ($maxAttempts - $newAttempts) . '.';
+
+            return back()->withErrors(['otp_code' => $message])->withInput();
         }
 
         // Mark OTP as used
@@ -186,9 +218,10 @@ class ForgotPasswordController extends Controller
 
         DB::table('password_otp_codes')->insert([
             'email'      => $email,
-            'otp_code'   => $otp,
+            'otp_code'   => Hash::make($otp),
             'expires_at' => Carbon::now()->addMinutes(10),
             'is_used'    => false,
+            'attempts'   => 0,
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
         ]);

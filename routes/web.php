@@ -17,6 +17,7 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\ShippingRateController;
 use App\Http\Controllers\StatusOrderController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WilayahController;
@@ -201,10 +202,18 @@ Route::middleware(['auth:web', 'prevent.back'])->group(function () {
         Route::get('/download-archive/{filename}', [ActivityLogController::class, 'downloadArchive'])->name('download_archive')->where('filename', '.+');
     });
 
-    // WhatsApp Contact Settings
+    // WhatsApp Contact & Shipping Rate Settings
     Route::prefix('settings')->name('settings.')->middleware('role:superadmin,owner,admin')->group(function () {
         Route::get('/whatsapp', [SettingController::class, 'whatsapp'])->name('whatsapp');
         Route::post('/whatsapp', [SettingController::class, 'updateWhatsapp'])->name('whatsapp.update');
+
+        // Pengaturan ongkos kirim dinamis (CMS)
+        Route::get('/ongkir', [ShippingRateController::class, 'index'])->name('shipping');
+        Route::post('/ongkir', [ShippingRateController::class, 'store'])->name('shipping.store');
+        Route::put('/ongkir/default', [ShippingRateController::class, 'updateDefaults'])->name('shipping.defaults');
+        Route::put('/ongkir/{shippingRate}', [ShippingRateController::class, 'update'])->name('shipping.update');
+        Route::delete('/ongkir/{shippingRate}', [ShippingRateController::class, 'destroy'])->name('shipping.destroy');
+        Route::post('/ongkir/{shippingRate}/toggle', [ShippingRateController::class, 'toggle'])->name('shipping.toggle');
     });
 });
 

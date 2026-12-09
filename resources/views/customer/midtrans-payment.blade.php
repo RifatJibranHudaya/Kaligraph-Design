@@ -20,9 +20,16 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 100;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 1000;
+  }
+  .mt-nav-spacer {
+    height: 64px;
+    width: 100%;
   }
 
   .mt-brand {
@@ -420,6 +427,7 @@
       </a>
     </div>
   </nav>
+  <div class="mt-nav-spacer" aria-hidden="true"></div>
 
   <div class="mt-container">
     <!-- Hero Header -->

@@ -29,8 +29,9 @@ return [
     'default_shipping_area' => env('DEFAULT_SHIPPING_AREA', 'Pengiriman Nasional'),
 
     'notifications' => [
-        // Kirim email transaksional ke pelanggan (jika alamat email tersedia).
-        'email' => (bool) env('ORDER_EMAIL_NOTIFICATIONS', true),
+        // Email transaksional order tidak lagi dipakai. Email HANYA untuk OTP.
+        // Key dipertahankan agar konfigurasi lama tidak error saat config di-cache.
+        'email' => (bool) env('ORDER_EMAIL_NOTIFICATIONS', false),
     ],
 
 ];

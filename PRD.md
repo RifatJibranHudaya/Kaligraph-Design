@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — Kafa Advertising (Kaligraph Design)
 
-**Versi Dokumen:** 2.0  
+**Versi Dokumen:** 2.1  
 **Tanggal:** Desember 2026  
 **Produk:** Website Dagang, Katalog Jasa Reklame & Sistem Manajemen Order Terintegrasi  
 **Stack:** Laravel 10 (PHP 8.2+), MySQL 8.0+, Midtrans Snap API, Telegram Bot API, Bootstrap Icons v1.11.3
@@ -53,16 +53,19 @@
 ### FR-03: Alur Order Online (Keranjang, Instant Buy & Midtrans Snap)
 - Pelanggan terautentikasi dapat membeli produk `ecommerce` melalui Keranjang (`/customer/cart`) atau tombol *Bayar Sekarang via Midtrans* di halaman detail produk (`/katalog/{slug}/{product}`).
 - Stok dikurangi secara atomik dalam transaksi database (`DB::transaction` + `lockForUpdate`) saat order dibuat.
-- Pada halaman pembayaran (`/customer/order/{order}/midtrans`), pelanggan wajib mengisi alamat pengiriman sebelum tombol bayar Midtrans diaktifkan.
+- **Instant Buy tidak membuat Snap token di halaman katalog**: order + item dibuat terlebih dahulu, lalu pelanggan diarahkan ke halaman pembayaran (`/customer/order/{order}/midtrans`). Token Snap baru dibuat setelah alamat dan ongkir tersimpan, sehingga nominal tagihan selalu final (produk + ongkir) dan tidak pernah berbeda dari nilai order.
+- Pada halaman pembayaran, pelanggan wajib mengisi alamat pengiriman sebelum tombol bayar Midtrans diaktifkan. Wilayah yang tidak ter-cover tetap dikenakan tarif default nasional (tidak pernah `Rp 0`).
 - **Navigasi Kembali**: Pelanggan dapat kembali ke `/customer/dashboard` melalui tombol *Kembali ke Dashboard* maupun tombol *Back* browser (`popstate` redirect ke `/customer/dashboard`), mencegah pembuatan order duplikat.
 - Pembayaran diverifikasi melalui webhook Midtrans (`SHA512` signature) dan/atau sinkronisasi aktif ke API Midtrans (`syncStatusFromMidtrans`); payload sukses dari browser **tidak pernah dipercaya** secara langsung.
+- Order baru ditandai **lunas** dan berpindah ke `Perlu Dikemas` hanya jika total pembayaran telah menutup `grand_total` (produk + ongkir). Pembayaran sebagian tetap berstatus `pending`.
 
 ### FR-04: Pengiriman Seluruh Wilayah Indonesia (Tanpa Batasan Daerah)
 - Formulir alamat pengiriman mendukung seluruh Provinsi, Kabupaten/Kota, Kecamatan, dan Kelurahan/Desa di Indonesia (API Emsifa via proxy Laravel + cache 24 jam + fallback statis provinsi).
 - Tidak ada penolakan wilayah untuk alamat di luar Jawa Tengah.
 - Perhitungan ongkos kirim (`ShippingRate::resolveForRegency`):
-  - Wilayah yang cocok di tabel `shipping_rates` (mis. Kota/Kab. Semarang, Demak, Kudus, Jepara, Grobogan) menggunakan tarif flat lokal yang dikonfigurasi admin.
-  - Wilayah lain di seluruh Indonesia otomatis menggunakan tarif default nasional (`config('shop.default_shipping_cost')`, default `Rp 35.000`), sehingga ongkos kirim tidak pernah bernilai `Rp 0`.
+  - Wilayah yang cocok di tabel `shipping_rates` (mis. Kota/Kab. Semarang, Demak, Kudus, Jepara, Grobogan) menggunakan tarif flat lokal.
+  - Wilayah lain di seluruh Indonesia otomatis menggunakan tarif default nasional, sehingga ongkos kirim tidak pernah bernilai `Rp 0`.
+- **Tarif ongkir dikelola melalui CMS**: Admin/Superadmin dapat menambah, mengubah, menghapus, dan mengaktifkan/menonaktifkan tarif area serta mengubah tarif nasional default pada halaman `Pengaturan Ongkir` (`/settings/ongkir`). Nilai tarif default disimpan di tabel `settings` (`default_shipping_cost`, `default_shipping_area`) sehingga perubahan langsung berlaku tanpa deploy ulang.
 
 ### FR-05: Alur Order Manual, Rincian Item & Pembayaran Bertahap
 - Admin dapat membuat order manual melalui `/status-order` dengan pencatatan item terstruktur di `order_items` (mencegah *phantom orders* tanpa rincian).
@@ -72,14 +75,12 @@
 - Dashboard admin (`/status-order`) memisahkan filter tab submodul (`Semua`, `Manual`, `Midtrans`) dengan penghitung badge akurat per status:
   - **Manual**: `order`, `on_progress`, `selesai`, `cancelled`.
   - **E-Commerce/Midtrans**: `order`, `dikemas`, `dikirim`, `selesai`, `cancelled`.
-- Order Midtrans yang belum dibayar melewati batas waktu (`ORDER_PAYMENT_TTL_MINUTES`, default 120 menit) dibatalkan oleh command `orders:expire-unpaid`, transaksi Midtrans di-expire, dan stok dikembalikan secara idempoten (`stock_deducted` guard + `lockForUpdate`).
+- Order Midtrans yang belum dibayar melewati batas waktu (`ORDER_PAYMENT_TTL_MINUTES`, default 120 menit) dibatalkan oleh command `orders:expire-unpaid`, transaksi Midtrans di-expire, dan stok dikembalikan secara idempoten (`stock_deducted` guard + `lockForUpdate`). Pengecekan kedaluwarsa juga dijalankan saat order diakses/di-sinkronkan agar tidak hanya bergantung pada scheduler CLI.
 
-### FR-07: Sistem Notifikasi (Email & Telegram)
-- **Email (`Mail` / SMTP)**:
-  1. `OtpMail`: Pengiriman kode OTP 6-digit untuk reset password.
-  2. `OrderConfirmationMail`: Konfirmasi order baru ke email pelanggan.
-  3. `PaymentReceivedMail`: Bukti pencatatan pembayaran / pelunasan ke email pelanggan.
-  4. `OrderStatusUpdatedMail`: Pemberitahuan perubahan status order ke email pelanggan.
+### FR-07: Sistem Notifikasi (Email OTP & Telegram)
+- **Email (`Mail` / SMTP) — HANYA untuk OTP**:
+  1. `OtpMail`: Pengiriman kode OTP 6-digit untuk reset password. Kode disimpan sebagai hash (bcrypt) di `password_otp_codes.otp_code`, dengan kolom `attempts` dan penguncian setelah 5 percobaan gagal.
+  - Email konfirmasi order, pembayaran diterima, dan perubahan status **tidak dikirim lagi** (fitur dinonaktifkan melalui `config('shop.notifications.email')` = `false`).
 - **Telegram (`TelegramService` via `OrderNotifier`)**:
   - Mengirim ringkasan real-time ke grup/channel admin untuk event: order baru (jalur Manual/Online + daftar item + link detail admin), update status, pembayaran masuk, bukti transfer diunggah, bukti transfer diverifikasi, input resi pengiriman, dan order kedaluwarsa.
   - Seluruh pengiriman notifikasi dibungkus `try-catch` agar kegagalan jaringan eksternal tidak menggagalkan transaksi database.
@@ -87,6 +88,10 @@
 ### FR-08: Keamanan, Hak Akses & Audit Log
 - Dual guard autentikasi (`web` untuk admin/staf, `customer` untuk pelanggan).
 - Rate limiting pada login (`5/menit`), registrasi (`5/menit`), OTP (`3/menit` IP, `2/menit` email + cooldown 60 detik), checkout (`10/menit`), dan upload (`15/menit`).
+- **Anti open redirect**: parameter `redirect` pada `/login/customer` hanya diterima bila berupa path internal (`/...`) atau URL dengan host yang sama; URL eksternal diabaikan.
+- **Pencegahan eskalasi hak akses**: hanya Superadmin yang dapat membuat/mengubah akun level `superadmin`/`owner`; akun tidak dapat mengubah levelnya sendiri; menu Data Pelanggan hanya dapat mengubah/menghapus akun bertipe `customer`.
+- **Sanitasi iframe peta**: input `map_iframe`/`map_url` cabang hanya menerima URL `http(s)` dari host peta yang diizinkan (Google Maps, OpenStreetMap, Bing); semua atribut event handler/`srcdoc`/`<script>` dibuang dan iframe dibangun ulang di server (anti stored XSS).
+- **Trusted proxy eksplisit**: `TRUSTED_PROXIES` hanya berisi IP proxy tepercaya (default localhost), mencegah pemalsuan `X-Forwarded-For` untuk melewati rate limiter. Route sukses/sinkronisasi Midtrans pelanggan kembali dilindungi CSRF.
 - Pencatatan seluruh aksi kritikal ke `activity_logs` dengan fitur filter, export CSV, arsip otomatis/manual ke `storage/app/activity_log_archives`, dan clear log khusus Superadmin.
 
 ### FR-09: Konsistensi Desain & Ikonografi
@@ -110,14 +115,15 @@
 - `carts` & `cart_items`: Keranjang belanja pelanggan.
 - `orders` & `order_items`: Pesanan manual & online lengkap dengan kolom alamat terstruktur (`shipping_province`, `shipping_regency`, `shipping_district`, `shipping_village`, `shipping_detail`), `shipping_cost`, `kurir`, `nomor_resi`, `midtrans_order_id`, `snap_token`, `stock_deducted`.
 - `payments`: Riwayat pembayaran per order beserta `midtrans_transaction_id` (unik/idempoten) dan bukti transfer.
-- `shipping_rates`: Master tarif pengiriman lokal aktif per kabupaten/kota.
-- `branches`, `portfolios`, `home_contents`, `settings`, `role_permissions`, `user_permissions`, `activity_logs`, `password_otp_codes`.
+- `shipping_rates`: Master tarif pengiriman lokal aktif per kabupaten/kota (CRUD via `Pengaturan Ongkir`).
+- `settings`: Termasuk `default_shipping_cost` & `default_shipping_area` yang dapat diubah admin untuk tarif ongkir nasional, serta pengaturan kontak WhatsApp.
+- `branches`, `portfolios`, `home_contents`, `role_permissions`, `user_permissions`, `activity_logs`, `password_otp_codes` (OTP ter-hash + `attempts`).
 
 ---
 
 ## 6. Kriteria Keberhasilan & Rencana Verifikasi
 
-- Seluruh skenario pada test suite PHPUnit (`AgentsMdImplementationTest`, `CatalogAndAdminTest`, `DualProductSubmoduleTest`, `OrderPaymentHardeningTest`, `PhaseOneAndTwoTest`) berjalan hijau pada database `kaligraph_testing`.
+- Seluruh skenario pada test suite PHPUnit (`AgentsMdImplementationTest`, `CatalogAndAdminTest`, `DualProductSubmoduleTest`, `OrderPaymentHardeningTest`, `PhaseOneAndTwoTest`, `SecurityHardeningTest`) berjalan hijau pada database `kaligraph_testing` — **56 tests / 270 assertions**.
 - Pelanggan di provinsi mana pun di Indonesia dapat menyimpan alamat pengiriman dan melanjutkan pembayaran Midtrans tanpa ditolak 422 serta tanpa celah ongkir `Rp 0`.
 - Navigasi kembali dari halaman pembayaran Midtrans mengarahkan pelanggan ke `/customer/dashboard`.
 - Seluruh UI web menggunakan Bootstrap Icons secara konsisten.
