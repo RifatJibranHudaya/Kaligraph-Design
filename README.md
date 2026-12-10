@@ -32,7 +32,8 @@ Aplikasi memisahkan dua jalur transaksi secara tegas dari katalog hingga pemanta
 - **Notifikasi Order (Telegram)**:
   - **Channel/Bot Telegram Admin**: Order baru (manual/online beserta rincian item & tautan detail admin), perubahan status, pembayaran masuk, bukti bayar diunggah/diverifikasi, resi diinput, dan order kedaluwarsa.
   - **Email transaksional HANYA untuk OTP reset password.** Email konfirmasi order, pembayaran, dan perubahan status tidak lagi dikirim agar pelanggan tidak menerima email transaksional non-esensial.
-- **Standar UI Konsisten**: Menggunakan desain bersih berbasis `Plus Jakarta Sans`, mode terang/gelap, dan **100% Bootstrap Icons v1.11.3** di seluruh antarmuka web.
+- **Standar UI Konsisten & Identitas Brand**: Menggunakan desain bersih berbasis `Plus Jakarta Sans`, mode terang/gelap, **100% Bootstrap Icons v1.11.3** di seluruh antarmuka web, serta favicon monogram **“K”** biru (`#0064e0`) dalam format SVG (`favicon.svg`), multi-size ICO (`favicon.ico`), dan touch icon (`apple-touch-icon.png`, `android-chrome-192.png`, `android-chrome-512.png`).
+- **Seeder Katalog 9 Layanan Utama (`CategoryAndProductSeeder`)**: Mengisi 7 kategori (termasuk kategori baru `Reklame` dan `Ornamen Islami`) dan 9 layanan utama (`Huruf Timbul`, `Neon Box`, `Totem Sign`, `Pylon Sign`, `Reklame`, `Neon Flex`, `Ornamen Mihrab`, `Ornamen Islam`, dan `Jasa CNC`) secara idempoten.
 
 ---
 
@@ -173,11 +174,12 @@ Mencakup pengujian di `tests/Feature/`:
 - `AgentsMdImplementationTest.php` — Sanitasi Rupiah, kalkulator dimensi $P \times L$, order manual beritem, ongkir nasional tanpa celah Rp 0, notifikasi Telegram.
 - `CatalogAndAdminTest.php` — Rute publik, katalog, portofolio, CRUD admin, status order, nota, hak akses.
 - `DualProductSubmoduleTest.php` — Submodul `custom_wa` vs `ecommerce`, stok, Midtrans guard, pembatalan order, OTP rate limit, alamat pengiriman, filter submodul.
+- `FaviconAndSeederTest.php` — Verifikasi aset favicon monogram “K” (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`), tag `<link rel="icon">` & `theme-color` pada layout publik/admin, serta idempotensi `CategoryAndProductSeeder` untuk 9 layanan utama.
 - `OrderPaymentHardeningTest.php` — Signature webhook Midtrans, idempotensi pembayaran, verifikasi server-side, expiry & pengembalian stok.
 - `PhaseOneAndTwoTest.php` — Keamanan upload, validasi nominal, transaksi atomik.
 - `SecurityHardeningTest.php` — Anti open redirect login pelanggan, pembatasan eskalasi level staf, proteksi akun non-pelanggan, sanitasi iframe peta (stored XSS), pengaturan ongkir admin berformat Rupiah, pembayaran Midtrans sebagian tidak menandai lunas, anti inflasi stok, dan OTP tersimpan sebagai hash dengan penghitung percobaan.
 
-**Total baseline:** `56 tests passed / 270 assertions`.
+**Total baseline:** `59 tests passed / 354 assertions`.
 
 ---
 
