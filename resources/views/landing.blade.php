@@ -882,17 +882,35 @@
   }
 
   @media (max-width: 768px) {
-    .hero-title { font-size: 36px; }
-    .hero-stats-strip { grid-template-columns: repeat(2, 1fr); }
-    .section-title { font-size: 28px; }
+    .hero-wrapper { padding: 14px 14px 0; }
+    .hero-band { min-height: 480px; border-radius: var(--radius-xxl); }
+    .hero-content { padding: 36px 20px; }
+    .hero-title { font-size: 32px; }
+    .hero-subtitle { font-size: 15px; margin-bottom: 24px; }
+    .hero-stats-strip { grid-template-columns: repeat(2, 1fr); padding: 18px 14px; gap: 14px; }
+    .stat-tile .num { font-size: 22px; }
+    .stat-tile .lbl { font-size: 11.5px; }
+    .section { padding: 48px 16px; }
+    .section-title { font-size: 26px; }
+    .section-subtitle { font-size: 14px; margin-bottom: 28px; }
+    .categories-grid,
+    .branches-grid,
+    .why-buy-grid { grid-template-columns: 1fr; gap: 16px; }
+    .promo-strip-section { padding: 0 14px 48px; }
+    .card-promo-strip { padding: 32px 20px; border-radius: var(--radius-xxl); gap: 20px; }
+    .promo-strip-content h2 { font-size: 24px; }
+    .promo-strip-content p { font-size: 14px; }
+    .footer-region { padding: 40px 16px 28px; }
     .footer-columns { grid-template-columns: repeat(2, 1fr); gap: 28px 16px; }
     .footer-bottom { flex-direction: column; align-items: flex-start; }
     .footer-top-brand { flex-direction: column; align-items: flex-start; }
     .footer-brand-right { align-items: flex-start; }
+    .wa-float { bottom: 14px; right: 14px; padding: 9px 14px; font-size: 13px; }
   }
 
   @media (max-width: 480px) {
-    .hero-btns { flex-direction: column; }
+    .hero-btns { flex-direction: column; align-items: stretch; }
+    .hero-btns .btn-pill { width: 100%; }
     .footer-columns { grid-template-columns: 1fr; }
   }
 </style>

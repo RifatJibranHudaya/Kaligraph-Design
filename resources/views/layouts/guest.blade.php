@@ -81,6 +81,12 @@
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
+    .form-control {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
     html {
       scroll-padding-top: 84px;
     }

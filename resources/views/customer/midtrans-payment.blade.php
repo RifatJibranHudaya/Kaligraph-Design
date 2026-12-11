@@ -147,14 +147,61 @@
   /* Grid layout */
   .mt-grid {
     display: grid;
-    grid-template-columns: 1fr 380px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: 24px;
     align-items: start;
+  }
+  .mt-grid > * {
+    min-width: 0;
+  }
+  .mt-sticky-card {
+    position: sticky;
+    top: 84px;
   }
 
   @media(max-width: 860px) {
     .mt-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .mt-sticky-card {
+      position: static;
+    }
+    .mt-nav {
+      padding: 0 14px;
+      height: 60px;
+    }
+    .mt-nav-spacer {
+      height: 60px;
+    }
+    .mt-brand span {
+      font-size: 15px;
+    }
+    .mt-nav-link {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .mt-container {
+      padding: 18px 14px 48px;
+    }
+    .mt-hero {
+      padding: 20px 16px;
+    }
+    .mt-hero-title {
+      font-size: 20px;
+    }
+    .mt-card-body {
+      padding: 16px 14px;
+    }
+  }
+
+  @media(max-width: 540px) {
+    .mt-item-row {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .mt-item-subtotal {
+      width: 100%;
+      text-align: left;
     }
   }
 
@@ -635,7 +682,7 @@
 
       <!-- Right Column: Sticky Summary & Pay Button -->
       <div>
-        <div class="mt-card" style="position:sticky; top:84px;">
+        <div class="mt-card mt-sticky-card">
           <div class="mt-card-header">
             <i class="bi bi-receipt" style="color:#4f46e5;"></i>
             <span>Ringkasan Tagihan</span>

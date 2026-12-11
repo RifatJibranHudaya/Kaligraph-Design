@@ -127,6 +127,17 @@
     margin-bottom: 16px;
   }
   .checkout-form textarea:focus { outline: none; border-color: #0064E0; box-shadow: 0 0 0 3px rgba(0,100,224,0.1); }
+  @media (max-width: 640px) {
+    .customer-navbar { padding: 12px 14px; }
+    .customer-navbar-spacer { height: 63px; }
+    .cart-container { margin: 1rem auto; padding: 0 14px; }
+    .cart-title { font-size: 1.3rem; }
+    .cart-item { flex-wrap: wrap; padding: 14px; gap: 12px; }
+    .cart-item-img, .cart-item-img-placeholder { width: 64px; height: 64px; }
+    .cart-item-actions { width: 100%; justify-content: flex-end; }
+    .cart-summary { padding: 18px 14px; }
+    .cart-total { font-size: 1rem; }
+  }
 </style>
 @endsection
 

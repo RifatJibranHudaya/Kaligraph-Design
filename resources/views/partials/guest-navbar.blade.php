@@ -207,6 +207,25 @@
       display: inline-flex !important;
     }
   }
+
+  @media (max-width: 480px) {
+    .navbar {
+      padding: 12px 14px !important;
+    }
+    .nav-brand {
+      font-size: 16.5px !important;
+      gap: 9px !important;
+    }
+    .nav-brand .brand-logo {
+      width: 34px !important;
+      height: 34px !important;
+      font-size: 16px !important;
+    }
+    .menu-toggle-btn {
+      padding: 7px 14px !important;
+      font-size: 12px !important;
+    }
+  }
 </style>
 
 <nav class="navbar">

@@ -854,6 +854,57 @@
     background: var(--primary-hover);
     transform: translateY(-1px);
   }
+
+  @media (max-width: 768px) {
+    .portal-content {
+      padding: 20px 14px;
+    }
+    .welcome-banner {
+      padding: 24px 18px;
+      border-radius: 18px;
+    }
+    .welcome-title {
+      font-size: 22px;
+    }
+    .section-card {
+      padding: 18px 14px;
+      border-radius: 16px;
+    }
+    .section-header {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .filter-select-col,
+    .filter-select {
+      width: 100%;
+      min-width: 0;
+    }
+    .products-mini-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .table th,
+    .table td {
+      padding: 10px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .portal-content {
+      padding: 16px 12px;
+    }
+    .welcome-banner {
+      padding: 20px 16px;
+    }
+    .welcome-title {
+      font-size: 20px;
+    }
+    .section-card {
+      padding: 16px 12px;
+    }
+  }
 </style>
 @endsection
 

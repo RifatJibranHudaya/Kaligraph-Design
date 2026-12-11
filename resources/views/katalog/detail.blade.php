@@ -82,7 +82,8 @@
   .breadcrumb-nav {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     font-size: 13px;
     color: var(--text-muted);
     padding: 24px 8% 12px;
@@ -109,9 +110,14 @@
 
   .pdp-grid {
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     gap: 48px;
     align-items: flex-start;
+  }
+
+  .pdp-grid > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   /* Gallery Hero */
@@ -136,6 +142,9 @@
   .pdp-summary-rail {
     position: sticky;
     top: 90px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     background: var(--bg-card);
     border: 1px solid var(--hairline-soft);
     border-radius: var(--radius-xl);
@@ -166,6 +175,7 @@
     line-height: 1.2;
     margin-bottom: 14px;
     letter-spacing: -0.5px;
+    overflow-wrap: break-word;
   }
 
   .pdp-price-row {
@@ -188,6 +198,7 @@
     color: var(--ink-deep);
     margin-top: 4px;
     letter-spacing: -0.5px;
+    overflow-wrap: break-word;
   }
 
   .pdp-desc {
@@ -195,6 +206,7 @@
     color: var(--text-body);
     line-height: 1.6;
     margin-bottom: 28px;
+    overflow-wrap: break-word;
   }
 
   /* Tech Specs Table (2-column minimal key/value) */
@@ -218,6 +230,8 @@
   .spec-row {
     display: flex;
     justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
     padding: 8px 0;
     font-size: 13px;
     border-bottom: 1px solid var(--hairline-soft);
@@ -228,10 +242,13 @@
   .spec-label {
     color: var(--text-muted);
     font-weight: 500;
+    flex-shrink: 0;
   }
   .spec-val {
     color: var(--ink-deep);
     font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
   }
 
   /* Cobalt Buy CTA Button */
@@ -343,17 +360,28 @@
   }
 
   @media (max-width: 960px) {
-    .pdp-grid { grid-template-columns: 1fr; gap: 20px; }
-    .pdp-gallery-card { height: 280px; border-radius: var(--radius-xl); }
-    .pdp-summary-rail { position: static; padding: 20px 14px; border-radius: var(--radius-xl); }
+    .pdp-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .pdp-gallery-card { height: 260px; border-radius: var(--radius-xl); }
+    .pdp-summary-rail { position: static; padding: 20px 16px; border-radius: var(--radius-xl); }
     .pdp-container { padding: 12px 14px 40px; }
     .breadcrumb-nav { padding: 14px 14px 8px; font-size: 12px; }
     .navbar { padding: 10px 14px; }
     .pdp-title { font-size: 22px; }
-    .pdp-price-value { font-size: 24px; }
-    .pdp-desc { font-size: 13px; margin-bottom: 18px; }
-    .btn-buy-rail { padding: 12px 18px; font-size: 14px; }
+    .pdp-price-value { font-size: 22px; line-height: 1.3; }
+    .pdp-desc { font-size: 13.5px; margin-bottom: 18px; }
+    .tech-specs-box { padding: 14px; }
+    .calculator-card { padding: 14px !important; }
+    .pdp-reassurance-grid { gap: 8px; margin-top: 14px; }
+    .reassurance-chip { padding: 9px 10px; font-size: 11.5px; gap: 7px; }
+    .btn-buy-rail { padding: 13px 16px; font-size: 14px; text-align: center; }
+    .related-section { margin-top: 40px; padding-top: 28px; }
+    .related-grid { grid-template-columns: 1fr; gap: 14px; }
     .footer-region { padding: 24px 14px; flex-direction: column; text-align: center; gap: 8px; font-size: 12px; }
+  }
+
+  @media (max-width: 480px) {
+    .spec-row { flex-direction: column; gap: 2px; }
+    .spec-val { text-align: left; }
   }
 </style>
 @endsection
@@ -474,31 +502,31 @@
 
       @if($product->hasCalculator())
         <!-- Kalkulator Dimensi P x L -->
-        <div class="calculator-card" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 20px; margin-bottom:24px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div class="calculator-card" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 20px; margin-bottom:24px; max-width:100%; overflow:hidden;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             <div style="font-size:13px; font-weight:800; color:var(--ink-deep); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
               <i class="bi bi-rulers" style="color:var(--primary);"></i>
               <span>Kalkulator Dimensi P × L</span>
             </div>
             @if($product->price_per_m2 > 0)
-              <span style="font-size:12px; font-weight:700; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:6px;">
+              <span style="font-size:12px; font-weight:700; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:6px; white-space:nowrap;">
                 Rp {{ number_format($product->price_per_m2, 0, ',', '.') }} / m²
               </span>
             @endif
           </div>
 
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
-            <div>
+          <div style="display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap:12px; margin-bottom:14px;">
+            <div style="min-width:0;">
               <label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">
                 Panjang (Meter)
               </label>
-              <input type="text" id="calc-panjang" class="form-control" placeholder="cth. 1 atau 1.5" value="1.0" style="font-size:14px; font-weight:700; text-align:center; border-radius:10px; border:1px solid #cbd5e1; padding:8px;">
+              <input type="text" id="calc-panjang" class="form-control" placeholder="cth. 1 atau 1.5" value="1.0" style="width:100%; min-width:0; box-sizing:border-box; font-size:14px; font-weight:700; text-align:center; border-radius:10px; border:1px solid #cbd5e1; padding:8px 10px;">
             </div>
-            <div>
+            <div style="min-width:0;">
               <label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">
                 Lebar (Meter)
               </label>
-              <input type="text" id="calc-lebar" class="form-control" placeholder="cth. 0.5 atau 0,5" value="0.5" style="font-size:14px; font-weight:700; text-align:center; border-radius:10px; border:1px solid #cbd5e1; padding:8px;">
+              <input type="text" id="calc-lebar" class="form-control" placeholder="cth. 0.5 atau 0,5" value="0.5" style="width:100%; min-width:0; box-sizing:border-box; font-size:14px; font-weight:700; text-align:center; border-radius:10px; border:1px solid #cbd5e1; padding:8px 10px;">
             </div>
           </div>
 

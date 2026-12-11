@@ -118,13 +118,20 @@
   /* â”€â”€â”€ Two-column grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   .co-grid {
     display: grid;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: minmax(0, 1fr) 340px;
     gap: 20px;
     align-items: start;
   }
+  .co-grid > * { min-width: 0; }
   @media(max-width: 768px){
-    .co-grid { grid-template-columns: 1fr; }
+    .co-grid { grid-template-columns: minmax(0, 1fr); }
     .co-sticky { position: static !important; }
+    .co-nav { padding: 0 14px; }
+    .co-nav-brand span { font-size: 15px; }
+    .co-body { padding: 16px 14px 40px; }
+    .co-hero { padding: 20px 16px; }
+    .co-hero-right { text-align: left; }
+    .co-card-body { padding: 16px 14px; }
   }
   .co-sticky { position: sticky; top: 76px; }
 

@@ -153,15 +153,15 @@ Perbarui `README.md`: sebut favicon monogram “K” dan daftar 9 layanan pada s
 
 ## 6. Checklist eksekusi
 
-- [x] `public/favicon.svg` dibuat
-- [x] `public/favicon.ico` ditimpa dengan ikon valid (bukan 0 byte)
-- [x] `public/apple-touch-icon.png` dibuat
-- [x] Tag favicon dipasang di `guest.blade.php` dan `app.blade.php`
-- [x] 2 kategori baru + 9 produk ditambahkan di `CategoryAndProductSeeder`
-- [x] Produk lama `Pylon Sign ACP & Neon Box LED Gedung` di-rename (anti duplikat)
-- [x] Test favicon & seeder dibuat
-- [x] `php artisan test` hijau
-- [x] `README.md` diperbarui
+- [X] `public/favicon.svg` dibuat
+- [X] `public/favicon.ico` ditimpa dengan ikon valid (bukan 0 byte)
+- [X] `public/apple-touch-icon.png` dibuat
+- [X] Tag favicon dipasang di `guest.blade.php` dan `app.blade.php`
+- [X] 2 kategori baru + 9 produk ditambahkan di `CategoryAndProductSeeder`
+- [X] Produk lama `Pylon Sign ACP & Neon Box LED Gedung` di-rename (anti duplikat)
+- [X] Test favicon & seeder dibuat
+- [X] `php artisan test` hijau
+- [X] `README.md` diperbarui
 
 ---
 
