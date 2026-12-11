@@ -922,13 +922,16 @@
       <a href="{{ route('home') }}" class="nav-desktop-link">Beranda</a>
     </li>
     <li class="nav-desktop-item">
-      <a href="{{ route('home') }}#keunggulan" class="nav-desktop-link">Tentang Kami</a>
+      <a href="{{ route('tentang_kami') }}" class="nav-desktop-link">Tentang Kami</a>
     </li>
     <li class="nav-desktop-item">
       <a href="{{ route('katalog') }}" class="nav-desktop-link">Layanan</a>
     </li>
     <li class="nav-desktop-item">
       <a href="{{ route('portofolio') }}" class="nav-desktop-link">Portofolio</a>
+    </li>
+    <li class="nav-desktop-item">
+      <a href="{{ route('artikel') }}" class="nav-desktop-link">Artikel</a>
     </li>
     <li class="nav-desktop-item">
       <a href="{{ route('home') }}#cabang" class="nav-desktop-link">Cabang</a>
@@ -1006,17 +1009,25 @@
         </a>
       </li>
       <li class="drawer-menu-item">
-        <a href="{{ route('home') }}#keunggulan" class="drawer-link" onclick="closeSideNav()">
+        <a href="{{ route('tentang_kami') }}" class="drawer-link" onclick="closeSideNav()">
           <div class="drawer-link-left">
             <span class="drawer-link-num">05</span>
-            <span><i class="bi bi-award-fill" style="margin-right:6px;"></i> Keunggulan Layanan</span>
+            <span><i class="bi bi-info-circle-fill" style="margin-right:6px;"></i> Tentang Kami</span>
+          </div>
+        </a>
+      </li>
+      <li class="drawer-menu-item">
+        <a href="{{ route('artikel') }}" class="drawer-link" onclick="closeSideNav()">
+          <div class="drawer-link-left">
+            <span class="drawer-link-num">06</span>
+            <span><i class="bi bi-journal-text" style="margin-right:6px;"></i> Artikel & Panduan</span>
           </div>
         </a>
       </li>
       <li class="drawer-menu-item">
         <a href="{{ route('home') }}#cabang" class="drawer-link" onclick="closeSideNav()">
           <div class="drawer-link-left">
-            <span class="drawer-link-num">06</span>
+            <span class="drawer-link-num">07</span>
             <span><i class="bi bi-building" style="margin-right:6px;"></i> Lokasi Showroom & Maps</span>
           </div>
         </a>
@@ -1024,7 +1035,7 @@
       <li class="drawer-menu-item">
         <a href="{{ route('login.admin') }}" class="drawer-link highlight-admin" onclick="closeSideNav()">
           <div class="drawer-link-left">
-            <span class="drawer-link-num">07</span>
+            <span class="drawer-link-num">08</span>
             <span><i class="bi bi-shield-lock" style="margin-right:6px;"></i> Login Admin & Staff</span>
           </div>
         </a>

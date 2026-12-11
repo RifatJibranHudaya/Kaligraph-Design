@@ -1165,9 +1165,10 @@
       <h4>Eksplorasi</h4>
       <ul>
         <li><a href="{{ route('home') }}">Beranda</a></li>
+        <li><a href="{{ route('tentang_kami') }}">Tentang Kami</a></li>
         <li><a href="{{ route('katalog') }}">Katalog & Harga</a></li>
         <li><a href="{{ route('portofolio') }}">Portofolio Proyek</a></li>
-        <li><a href="#keunggulan">Keunggulan Mutu</a></li>
+        <li><a href="{{ route('artikel') }}">Artikel & Panduan</a></li>
         <li><a href="#cabang">Cabang Showroom</a></li>
       </ul>
     </div>

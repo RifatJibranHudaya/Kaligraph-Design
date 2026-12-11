@@ -41,6 +41,11 @@ Route::post('/katalog/produk/{product}/hitung-dimensi', [LandingController::clas
 // Public Portfolio Page
 Route::get('/portofolio', [LandingController::class, 'portfolio'])->name('portofolio');
 
+// Public CMS Pages (Tentang Kami & Artikel)
+Route::get('/tentang-kami', [LandingController::class, 'about'])->name('tentang_kami');
+Route::get('/artikel', [LandingController::class, 'articles'])->name('artikel');
+Route::get('/artikel/{slug}', [LandingController::class, 'articleDetail'])->name('artikel.detail');
+
 // API Wilayah Indonesia (Emsifa Proxy, Local Cache & Fallback)
 Route::prefix('api/wilayah')->name('api.wilayah.')->group(function () {
     Route::get('/provinces', [WilayahController::class, 'getProvinces'])->name('provinces');

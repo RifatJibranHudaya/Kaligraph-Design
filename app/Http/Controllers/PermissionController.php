@@ -18,7 +18,7 @@ class PermissionController extends Controller
         'users'        => 'Manajemen User',
         'akses'        => 'Kelola Akses',
         'activity_log' => 'Activity Log',
-        'home_manager' => 'Kelola Landing Page',
+        'home_manager' => 'CMS Tentang & Artikel',
     ];
 
     protected array $customerFeatures = [

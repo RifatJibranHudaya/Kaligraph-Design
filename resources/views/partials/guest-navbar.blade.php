@@ -240,7 +240,7 @@
       <a href="{{ route('home') }}" class="nav-desktop-link {{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
     </li>
     <li class="nav-desktop-item">
-      <a href="{{ route('home') }}#keunggulan" class="nav-desktop-link">Tentang Kami</a>
+      <a href="{{ route('tentang_kami') }}" class="nav-desktop-link {{ request()->routeIs('tentang_kami') ? 'active' : '' }}">Tentang Kami</a>
     </li>
     <li class="nav-desktop-item">
       <a href="{{ route('katalog') }}" class="nav-desktop-link {{ request()->routeIs('katalog*') ? 'active' : '' }}">Layanan</a>
@@ -249,7 +249,7 @@
       <a href="{{ route('portofolio') }}" class="nav-desktop-link {{ request()->routeIs('portofolio') ? 'active' : '' }}">Portofolio</a>
     </li>
     <li class="nav-desktop-item">
-      <a href="{{ route('home') }}#keunggulan" class="nav-desktop-link">Artikel</a>
+      <a href="{{ route('artikel') }}" class="nav-desktop-link {{ request()->routeIs('artikel*') ? 'active' : '' }}">Artikel</a>
     </li>
     <li class="nav-desktop-item">
       <a href="{{ route('home') }}#cabang" class="nav-desktop-link">Cabang</a>
@@ -306,7 +306,7 @@
         </a>
       </li>
       <li>
-        <a href="{{ route('home') }}#keunggulan" class="drawer-link" onclick="closeSideNav()">
+        <a href="{{ route('tentang_kami') }}" class="drawer-link" onclick="closeSideNav()">
           <span><i class="bi bi-info-circle-fill" style="margin-right:8px; color:#38bdf8;"></i> Tentang Kami</span>
           <i class="bi bi-chevron-right" style="font-size:12px; opacity:0.5;"></i>
         </a>
@@ -324,7 +324,7 @@
         </a>
       </li>
       <li>
-        <a href="{{ route('home') }}#keunggulan" class="drawer-link" onclick="closeSideNav()">
+        <a href="{{ route('artikel') }}" class="drawer-link" onclick="closeSideNav()">
           <span><i class="bi bi-journal-text" style="margin-right:8px; color:#ec4899;"></i> Artikel & Panduan</span>
           <i class="bi bi-chevron-right" style="font-size:12px; opacity:0.5;"></i>
         </a>

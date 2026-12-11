@@ -75,22 +75,77 @@ class WilayahController extends Controller
      */
     public function getRegencies(string $provinceId): JsonResponse
     {
-        $regencies = Cache::remember("wilayah_regencies_{$provinceId}", 86400, function () use ($provinceId) {
+        $cacheKey = "wilayah_regencies_{$provinceId}";
+        $regencies = Cache::get($cacheKey);
+
+        if (!is_array($regencies) || empty($regencies)) {
             try {
                 $response = Http::timeout(8)
                     ->get(self::BASE_URL . "/regencies/{$provinceId}.json");
 
-                if ($response->successful()) {
-                    return $response->json();
+                if ($response->successful() && is_array($response->json()) && !empty($response->json())) {
+                    $regencies = $response->json();
+                    Cache::put($cacheKey, $regencies, 86400);
                 }
             } catch (\Throwable $e) {
                 Log::warning("Failed to fetch regencies for province {$provinceId}: " . $e->getMessage());
             }
+        }
 
-            return [];
-        });
+        if (empty($regencies)) {
+            $regencies = $this->fallbackRegencies($provinceId);
+        }
 
         return response()->json($regencies);
+    }
+
+    /**
+     * Static fallback regencies when Emsifa API cannot be reached.
+     */
+    private function fallbackRegencies(string $provinceId): array
+    {
+        $map = [
+            '31' => [
+                ['id' => '3171', 'province_id' => '31', 'name' => 'KOTA JAKARTA SELATAN'],
+                ['id' => '3172', 'province_id' => '31', 'name' => 'KOTA JAKARTA TIMUR'],
+                ['id' => '3173', 'province_id' => '31', 'name' => 'KOTA JAKARTA PUSAT'],
+                ['id' => '3174', 'province_id' => '31', 'name' => 'KOTA JAKARTA BARAT'],
+                ['id' => '3175', 'province_id' => '31', 'name' => 'KOTA JAKARTA UTARA'],
+            ],
+            '32' => [
+                ['id' => '3201', 'province_id' => '32', 'name' => 'KABUPATEN BOGOR'],
+                ['id' => '3204', 'province_id' => '32', 'name' => 'KABUPATEN BANDUNG'],
+                ['id' => '3215', 'province_id' => '32', 'name' => 'KABUPATEN KARAWANG'],
+                ['id' => '3216', 'province_id' => '32', 'name' => 'KABUPATEN BEKASI'],
+                ['id' => '3271', 'province_id' => '32', 'name' => 'KOTA BOGOR'],
+                ['id' => '3273', 'province_id' => '32', 'name' => 'KOTA BANDUNG'],
+                ['id' => '3275', 'province_id' => '32', 'name' => 'KOTA BEKASI'],
+                ['id' => '3276', 'province_id' => '32', 'name' => 'KOTA DEPOK'],
+            ],
+            '33' => [
+                ['id' => '3321', 'province_id' => '33', 'name' => 'KABUPATEN DEMAK'],
+                ['id' => '3322', 'province_id' => '33', 'name' => 'KABUPATEN SEMARANG'],
+                ['id' => '3371', 'province_id' => '33', 'name' => 'KOTA MAGELANG'],
+                ['id' => '3372', 'province_id' => '33', 'name' => 'KOTA SURAKARTA'],
+                ['id' => '3374', 'province_id' => '33', 'name' => 'KOTA SEMARANG'],
+            ],
+            '34' => [
+                ['id' => '3404', 'province_id' => '34', 'name' => 'KABUPATEN SLEMAN'],
+                ['id' => '3471', 'province_id' => '34', 'name' => 'KOTA YOGYAKARTA'],
+            ],
+            '35' => [
+                ['id' => '3515', 'province_id' => '35', 'name' => 'KABUPATEN SIDOARJO'],
+                ['id' => '3573', 'province_id' => '35', 'name' => 'KOTA MALANG'],
+                ['id' => '3578', 'province_id' => '35', 'name' => 'KOTA SURABAYA'],
+            ],
+            '36' => [
+                ['id' => '3603', 'province_id' => '36', 'name' => 'KABUPATEN TANGERANG'],
+                ['id' => '3671', 'province_id' => '36', 'name' => 'KOTA TANGERANG'],
+                ['id' => '3674', 'province_id' => '36', 'name' => 'KOTA TANGERANG SELATAN'],
+            ],
+        ];
+
+        return $map[$provinceId] ?? [];
     }
 
     /**

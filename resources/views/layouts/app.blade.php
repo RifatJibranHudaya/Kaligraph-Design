@@ -1160,7 +1160,7 @@
 
       @if(auth()->user()->hasPermission('home_manager'))
       <a href="{{ route('home_manager.index') }}" class="menu-item {{ request()->routeIs('home_manager.*') ? 'active' : '' }}">
-        <i class="bi bi-house-gear-fill icon"></i> Landing Page Manager
+        <i class="bi bi-file-earmark-richtext-fill icon"></i> CMS Tentang & Artikel
       </a>
       @endif
 

@@ -65,6 +65,7 @@ class DatabaseSeeder extends Seeder
         // 3. Create Sample Categories & Products
         $this->call(CategoryAndProductSeeder::class);
         $this->call(PortfolioSeeder::class);
+        $this->call(CmsContentSeeder::class);
 
         // 4. Create Initial Home Content
         HomeContent::firstOrCreate(

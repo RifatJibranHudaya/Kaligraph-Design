@@ -114,4 +114,76 @@ class LandingController extends Controller
 
         return view('portofolio', compact('portfolios', 'categories'));
     }
+
+    /**
+     * Public Tentang Kami (About Us) page powered by CMS.
+     */
+    public function about()
+    {
+        $aboutSections = HomeContent::active()->about()->ordered()->get();
+        $branches = Branch::all();
+        $latestArticles = HomeContent::active()
+            ->articles()
+            ->orderByDesc('published_at')
+            ->orderBy('order_index')
+            ->take(3)
+            ->get();
+
+        return view('tentang-kami', compact('aboutSections', 'branches', 'latestArticles'));
+    }
+
+    /**
+     * Public Artikel listing page powered by CMS.
+     */
+    public function articles(\Illuminate\Http\Request $request)
+    {
+        $search = trim((string) $request->query('q', ''));
+        $selectedCategory = trim((string) $request->query('kategori', ''));
+
+        $categories = HomeContent::active()
+            ->articles()
+            ->whereNotNull('category_label')
+            ->where('category_label', '!=', '')
+            ->distinct()
+            ->pluck('category_label');
+
+        $articlesQuery = HomeContent::active()
+            ->articles()
+            ->when($selectedCategory !== '', fn ($q) => $q->where('category_label', $selectedCategory))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('title', 'like', "%{$search}%")
+                        ->orWhere('subtitle', 'like', "%{$search}%")
+                        ->orWhere('content', 'like', "%{$search}%");
+                });
+            })
+            ->orderByDesc('published_at')
+            ->orderBy('order_index')
+            ->orderByDesc('id');
+
+        $articles = $articlesQuery->get();
+
+        return view('artikel', compact('articles', 'categories', 'selectedCategory', 'search'));
+    }
+
+    /**
+     * Public single Artikel detail page powered by CMS.
+     */
+    public function articleDetail(string $slug)
+    {
+        $article = HomeContent::active()
+            ->articles()
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $relatedArticles = HomeContent::active()
+            ->articles()
+            ->where('id', '!=', $article->id)
+            ->orderByDesc('published_at')
+            ->orderBy('order_index')
+            ->take(3)
+            ->get();
+
+        return view('artikel-detail', compact('article', 'relatedArticles'));
+    }
 }
