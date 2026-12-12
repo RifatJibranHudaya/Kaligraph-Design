@@ -371,10 +371,9 @@
         Advertising &bull; Neon Box &bull; Huruf Timbul &bull; Signage
       </div>
       <div class="brand-address">
-        {{ $order && $order->branch ? $order->branch->nama_cabang : 'Pusat Workshop & Showroom' }}<br>
-        {{ $order && $order->branch && $order->branch->alamat ? $order->branch->alamat : 'Demak - Jawa Tengah, Indonesia' }} &bull; WA: {{ $order && $order->branch && $order->branch->no_hp ? $order->branch->no_hp : '0812-3456-7890' }}
-      </div>
-    </div>
+  {{ $order && $order->branch ? $order->branch->nama_cabang : 'Pusat Workshop & Showroom' }}<br>
+  {{ $order && $order->branch && $order->branch->alamat ? $order->branch->alamat : 'Jl. Krajan 02/03, Ploso, Karangtengah, Demak, Jawa Tengah 59553' }} &bull; WA: {{ $order && $order->branch && $order->branch->no_hp ? $order->branch->no_hp : '085325025036' }}
+</div>
 
     <!-- Nota Reference & Status -->
     <div class="receipt-title-box">
@@ -467,9 +466,9 @@
         <div class="signature-name">{{ $order ? $order->nama_pelanggan : 'Pelanggan' }}</div>
       </div>
       <div>
-        <div class="signature-title">Kasir / Penerima</div>
+        <div class="signature-title">Kasir</div>
         <div class="signature-space"></div>
-        <div class="signature-name">{{ $payment->user ? $payment->user->username : 'Admin Workshop' }}</div>
+        <div class="signature-name">Admin</div>
       </div>
     </div>
 
