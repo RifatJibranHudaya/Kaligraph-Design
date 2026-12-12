@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
 use App\Services\ActivityLogService;
+use App\Services\ImageUploadService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -33,7 +34,7 @@ class CategoryController extends Controller
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
             $filename = 'cat_' . Str::uuid() . '.webp';
-            $this->compressAndStore($file->getRealPath(), 'categories/' . $filename);
+            ImageUploadService::compressAndStore($file, 'categories/' . $filename);
             $validated['foto'] = $filename;
         }
 
@@ -64,7 +65,7 @@ class CategoryController extends Controller
 
             $file = $request->file('foto');
             $filename = 'cat_' . Str::uuid() . '.webp';
-            $this->compressAndStore($file->getRealPath(), 'categories/' . $filename);
+            ImageUploadService::compressAndStore($file, 'categories/' . $filename);
             $validated['foto'] = $filename;
         }
 
@@ -104,52 +105,5 @@ class CategoryController extends Controller
         ActivityLogService::log('toggle_category', 'kategori', "Kategori '{$category->nama}' {$status}", $category->id);
 
         return back()->with('success', "Kategori '{$category->nama}' berhasil {$status}.");
-    }
-
-    /**
-     * Compress image and store via Storage facade.
-     */
-    private function compressAndStore(string $sourcePath, string $storagePath, int $maxKB = 1024): void
-    {
-        $imageInfo = @getimagesize($sourcePath);
-        if (!$imageInfo) {
-            Storage::disk('public')->put($storagePath, file_get_contents($sourcePath));
-            return;
-        }
-
-        $mime = $imageInfo['mime'];
-        $img = match ($mime) {
-            'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($sourcePath),
-            'image/png'               => @imagecreatefrompng($sourcePath),
-            'image/webp'              => @imagecreatefromwebp($sourcePath),
-            default                   => false,
-        };
-
-        if (!$img) {
-            Storage::disk('public')->put($storagePath, file_get_contents($sourcePath));
-            return;
-        }
-
-        $width  = imagesx($img);
-        $height = imagesy($img);
-        $canvas = imagecreatetruecolor($width, $height);
-        $white  = imagecolorallocate($canvas, 255, 255, 255);
-        imagefill($canvas, 0, 0, $white);
-        imagecopy($canvas, $img, 0, 0, 0, 0, $width, $height);
-        imagedestroy($img);
-
-        $maxBytes = $maxKB * 1024;
-        $quality  = 85;
-
-        do {
-            ob_start();
-            imagejpeg($canvas, null, $quality);
-            $output = ob_get_clean();
-            $quality -= 5;
-        } while (strlen($output) > $maxBytes && $quality >= 20);
-
-        imagedestroy($canvas);
-
-        Storage::disk('public')->put($storagePath, $output);
     }
 }

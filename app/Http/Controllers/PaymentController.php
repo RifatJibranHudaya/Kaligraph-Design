@@ -7,6 +7,7 @@ use App\Http\Requests\UploadReceiptRequest;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\ActivityLogService;
+use App\Services\ImageUploadService;
 use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,7 +55,7 @@ class PaymentController extends Controller
             if ($request->hasFile('bukti')) {
                 $file = $request->file('bukti');
                 $filename = 'pay_' . Str::uuid() . '.jpg';
-                $this->compressAndStore($file->getRealPath(), 'receipts/' . $filename);
+                ImageUploadService::compressAndStore($file, 'receipts/' . $filename);
                 $validated['bukti'] = $filename;
             }
 
@@ -399,7 +400,7 @@ class PaymentController extends Controller
 
                 $file = $request->file('bukti');
                 $filename = 'receipt_' . Str::uuid() . '.jpg';
-                $this->compressAndStore($file->getRealPath(), 'receipts/' . $filename);
+                ImageUploadService::compressAndStore($file, 'receipts/' . $filename);
 
                 $order->receipt_path = $filename;
                 $order->payment_status = 'pending';
@@ -422,56 +423,5 @@ class PaymentController extends Controller
 
         return redirect()->route($authUser->isCustomer() ? 'customer.order.detail' : 'pembayaran.detail.order', $order->id)
             ->with('success', 'Bukti pembayaran berhasil diunggah, menunggu verifikasi.');
-    }
-
-    /**
-     * Compress image and store via Storage facade.
-     * Output always in JPEG format for maximum compression, file size ≤ target KB.
-     */
-    private function compressAndStore(string $sourcePath, string $storagePath, int $maxKB = 1024): void
-    {
-        $imageInfo = @getimagesize($sourcePath);
-        if (!$imageInfo) {
-            Storage::disk('public')->put($storagePath, file_get_contents($sourcePath));
-            return;
-        }
-
-        $mime = $imageInfo['mime'];
-
-        $img = match ($mime) {
-            'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($sourcePath),
-            'image/png'               => @imagecreatefrompng($sourcePath),
-            'image/webp'              => @imagecreatefromwebp($sourcePath),
-            default                   => false,
-        };
-
-        if (!$img) {
-            Storage::disk('public')->put($storagePath, file_get_contents($sourcePath));
-            return;
-        }
-
-        // Convert with white background for transparency
-        $width  = imagesx($img);
-        $height = imagesy($img);
-        $canvas = imagecreatetruecolor($width, $height);
-        $white  = imagecolorallocate($canvas, 255, 255, 255);
-        imagefill($canvas, 0, 0, $white);
-        imagecopy($canvas, $img, 0, 0, 0, 0, $width, $height);
-        imagedestroy($img);
-
-        // Find best quality that fits under maxKB
-        $maxBytes = $maxKB * 1024;
-        $quality  = 85;
-
-        do {
-            ob_start();
-            imagejpeg($canvas, null, $quality);
-            $output = ob_get_clean();
-            $quality -= 5;
-        } while (strlen($output) > $maxBytes && $quality >= 20);
-
-        imagedestroy($canvas);
-
-        Storage::disk('public')->put($storagePath, $output);
     }
 }
