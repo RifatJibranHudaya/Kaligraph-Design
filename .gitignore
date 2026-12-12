@@ -1,3 +1,5 @@
 node_modules/
 storage/app/public/receipts/*
 .env
+docs/
+Format-Laporan-TA_Aplikasi_RKPM.docx
