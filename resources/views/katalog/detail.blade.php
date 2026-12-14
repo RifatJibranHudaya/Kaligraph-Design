@@ -500,6 +500,43 @@
         </div>
       </div>
 
+      <!-- Cek Estimasi Ongkir -->
+      <div id="ongkir-card" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 20px; margin-bottom:24px;">
+        <div style="font-size:13px; font-weight:800; color:var(--ink-deep); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+          <i class="bi bi-truck" style="color:var(--primary);"></i>
+          <span>Cek Estimasi Ongkir</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); line-height:1.5; margin-bottom:12px;">
+          Tarif flat per kabupaten/kota sesuai Pengaturan Ongkir.
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:12px;">
+          <select id="ongkir-province" class="form-control" style="font-size:13px;">
+            <option value="">Memuat provinsi...</option>
+          </select>
+          <select id="ongkir-regency" class="form-control" style="font-size:13px;" disabled>
+            <option value="">Pilih kabupaten/kota</option>
+          </select>
+        </div>
+
+        <div id="ongkir-result" style="display:none; background:#ffffff; border:1px solid #d1fae5; border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px;">Estimasi Ongkir</div>
+              <div id="ongkir-amount" style="font-size:20px; font-weight:800; color:#047857; margin-top:2px;">-</div>
+            </div>
+            <span id="ongkir-badge" style="display:none; font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:20px;">-</span>
+          </div>
+          <div id="ongkir-area" style="font-size:12px; color:var(--text-muted); margin-top:6px;"></div>
+        </div>
+
+        <div id="ongkir-message" style="display:none; font-size:12px; line-height:1.5; padding:10px 12px; border-radius:10px; margin-bottom:10px;"></div>
+
+        <div style="font-size:10.5px; color:var(--text-muted); line-height:1.4;">
+          * Estimasi untuk seluruh isi keranjang. Ongkir final dihitung ulang saat checkout.
+        </div>
+      </div>
+
       @if($product->hasCalculator())
         <!-- Kalkulator Dimensi P x L -->
         <div class="calculator-card" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:18px 20px; margin-bottom:24px; max-width:100%; overflow:hidden;">
@@ -642,6 +679,206 @@ document.addEventListener('DOMContentLoaded', function () {
   const baseWaPhone = "6281228020275";
   const productName = @json($product->nama);
 
+  // ─── Cek Estimasi Ongkir (PDP) ───────────────────────────
+  const ongkirProvince = document.getElementById('ongkir-province');
+  const ongkirRegency = document.getElementById('ongkir-regency');
+  const ongkirResult = document.getElementById('ongkir-result');
+  const ongkirAmount = document.getElementById('ongkir-amount');
+  const ongkirArea = document.getElementById('ongkir-area');
+  const ongkirBadge = document.getElementById('ongkir-badge');
+  const ongkirMessage = document.getElementById('ongkir-message');
+  const ONGKIR_STORAGE_KEY = 'kafa_ongkir_choice';
+  let selectedOngkir = null;
+
+  function setOngkirMessage(text, type) {
+    if (!ongkirMessage) return;
+    if (!text) {
+      ongkirMessage.style.display = 'none';
+      ongkirMessage.textContent = '';
+      return;
+    }
+    const styles = {
+      info:    { bg: '#eff6ff', color: '#1e40af', border: '#bfdbfe' },
+      error:   { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+      success: { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' }
+    };
+    const s = styles[type] || styles.info;
+    ongkirMessage.style.display = 'block';
+    ongkirMessage.style.background = s.bg;
+    ongkirMessage.style.color = s.color;
+    ongkirMessage.style.border = '1px solid ' + s.border;
+    ongkirMessage.innerHTML = text;
+  }
+
+  function updateCustomWaForOngkir(areaName, biayaFormatted) {
+    if (!btnCustomWa) return;
+    if (calcP && calcL && calcP.value.trim() && calcL.value.trim()) {
+      syncCalculation();
+      return;
+    }
+    const msg = `Halo Kafa Advertising, saya berminat konsultasi & memesan produk custom ${productName}. Tujuan pengiriman: ${areaName} (estimasi ongkir ${biayaFormatted})`;
+    btnCustomWa.href = `https://wa.me/${baseWaPhone}?text=${encodeURIComponent(msg)}`;
+  }
+
+  async function loadOngkirRate(regencyName) {
+    if (!regencyName) return;
+    setOngkirMessage('Menghitung estimasi ongkir...', 'info');
+    if (ongkirResult) ongkirResult.style.display = 'none';
+
+    try {
+      const provinceOpt  = ongkirProvince ? ongkirProvince.options[ongkirProvince.selectedIndex] : null;
+      const provinceId   = ongkirProvince ? ongkirProvince.value : '';
+      const provinceName = provinceOpt ? (provinceOpt.dataset.name || provinceOpt.textContent || '') : '';
+
+      const res = await fetch(`{{ route('api.wilayah.shipping_rate') }}?regency=${encodeURIComponent(regencyName)}`
+        + `&province_id=${encodeURIComponent(provinceId)}`
+        + `&province=${encodeURIComponent(provinceName)}`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.available) {
+        throw new Error(data.message || 'Tarif ongkir belum tersedia untuk area ini.');
+      }
+
+      selectedOngkir = data;
+      setOngkirMessage('');
+
+      if (ongkirResult) ongkirResult.style.display = 'block';
+      if (ongkirAmount) ongkirAmount.textContent = data.biaya_formatted;
+      if (ongkirArea) ongkirArea.textContent = data.area_name;
+
+      if (ongkirBadge) {
+        ongkirBadge.style.display = 'inline-block';
+        if (data.is_local) {
+          ongkirBadge.textContent = 'Tarif Lokal';
+          ongkirBadge.style.background = '#ecfdf5';
+          ongkirBadge.style.color = '#047857';
+          ongkirBadge.style.border = '1px solid #a7f3d0';
+        } else {
+          ongkirBadge.textContent = 'Tarif Nasional';
+          ongkirBadge.style.background = '#eff6ff';
+          ongkirBadge.style.color = '#1d4ed8';
+          ongkirBadge.style.border = '1px solid #bfdbfe';
+        }
+      }
+
+      updateCustomWaForOngkir(data.area_name, data.biaya_formatted);
+    } catch (err) {
+      if (ongkirResult) ongkirResult.style.display = 'none';
+      setOngkirMessage(err.message || 'Gagal memuat estimasi ongkir. Silakan coba lagi.', 'error');
+    }
+  }
+
+  async function loadOngkirRegencies(provinceId, restoreRegency) {
+    if (!ongkirRegency) return;
+    ongkirRegency.disabled = true;
+    ongkirRegency.innerHTML = '<option value="">Memuat kabupaten/kota...</option>';
+
+    try {
+      const res = await fetch(`{{ url('/api/wilayah/regencies') }}/${provinceId}`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const list = await res.json();
+
+      ongkirRegency.innerHTML = '<option value="">Pilih kabupaten/kota</option>';
+      (list || []).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.name;
+        opt.dataset.name = item.name;
+        ongkirRegency.appendChild(opt);
+      });
+      ongkirRegency.disabled = false;
+
+      if (restoreRegency) {
+        const match = Array.from(ongkirRegency.options).find(o => o.dataset.name === restoreRegency);
+        if (match) {
+          ongkirRegency.value = match.value;
+          loadOngkirRate(restoreRegency);
+        }
+      }
+    } catch (err) {
+      ongkirRegency.innerHTML = '<option value="">Gagal memuat kabupaten/kota</option>';
+      setOngkirMessage('Gagal memuat data wilayah. Silakan coba lagi.', 'error');
+    }
+  }
+
+  async function initOngkir() {
+    if (!ongkirProvince) return;
+
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(ONGKIR_STORAGE_KEY) || 'null'); } catch (e) {}
+
+    ongkirProvince.addEventListener('change', function () {
+      const opt = this.options[this.selectedIndex];
+      const provinceId = this.value;
+      selectedOngkir = null;
+      if (ongkirResult) ongkirResult.style.display = 'none';
+      setOngkirMessage('');
+
+      if (!provinceId) {
+        ongkirRegency.disabled = true;
+        ongkirRegency.innerHTML = '<option value="">Pilih kabupaten/kota</option>';
+        localStorage.removeItem(ONGKIR_STORAGE_KEY);
+        return;
+      }
+
+      localStorage.setItem(ONGKIR_STORAGE_KEY, JSON.stringify({
+        provinceId: provinceId,
+        provinceName: opt ? opt.textContent : '',
+        regencyName: ''
+      }));
+
+      loadOngkirRegencies(provinceId, null);
+    });
+
+    if (ongkirRegency) {
+      ongkirRegency.addEventListener('change', function () {
+        const opt = this.options[this.selectedIndex];
+        const name = opt ? (opt.dataset.name || '') : '';
+        if (!name) return;
+
+        const provinceOpt = ongkirProvince.options[ongkirProvince.selectedIndex];
+        localStorage.setItem(ONGKIR_STORAGE_KEY, JSON.stringify({
+          provinceId: ongkirProvince.value,
+          provinceName: provinceOpt ? provinceOpt.textContent : '',
+          regencyName: name
+        }));
+
+        loadOngkirRate(name);
+      });
+    }
+
+    try {
+      const res = await fetch("{{ route('api.wilayah.provinces') }}", {
+        headers: { 'Accept': 'application/json' }
+      });
+      const list = await res.json();
+
+      ongkirProvince.innerHTML = '<option value="">Pilih Provinsi</option>';
+      (list || []).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.name;
+        opt.dataset.name = item.name;
+        ongkirProvince.appendChild(opt);
+      });
+
+      if (saved && saved.provinceId) {
+        ongkirProvince.value = saved.provinceId;
+        if (ongkirProvince.value === saved.provinceId) {
+          loadOngkirRegencies(saved.provinceId, saved.regencyName || null);
+        }
+      }
+    } catch (err) {
+      ongkirProvince.innerHTML = '<option value="">Gagal memuat provinsi</option>';
+      setOngkirMessage('Gagal memuat data wilayah. Silakan coba lagi.', 'error');
+    }
+  }
+
+  initOngkir();
+
   function syncCalculation() {
     if (!calcP || !calcL) return;
 
@@ -671,7 +908,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (subtotalSpan) subtotalSpan.textContent = d.subtotal_formatted;
 
         if (btnCustomWa) {
-          const msg = `Halo Kafa Advertising, saya berminat memesan custom ${productName} dengan ukuran ${pVal}m x ${lVal}m (Estimasi Luas: ${d.actual_area_m2} m², ${d.subtotal_formatted})`;
+          const msg = `Halo Kafa Advertising, saya berminat memesan custom ${productName} dengan ukuran ${pVal}m x ${lVal}m (Estimasi Luas: ${d.actual_area_m2} m², ${d.subtotal_formatted})${selectedOngkir ? `, Tujuan: ${selectedOngkir.area_name} (estimasi ongkir ${selectedOngkir.biaya_formatted})` : ''}`;
           btnCustomWa.href = `https://wa.me/${baseWaPhone}?text=${encodeURIComponent(msg)}`;
         }
       }

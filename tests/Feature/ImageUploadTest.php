@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Branch;
 use App\Models\Category;
 use App\Models\User;
 use App\Services\ImageUploadService;
@@ -22,18 +21,12 @@ class ImageUploadTest extends TestCase
     {
         parent::setUp();
 
-        $branch = Branch::firstOrCreate(
-            ['nama_cabang' => 'Cabang Test Upload'],
-            ['alamat' => 'Jl. Test No. 1', 'telepon' => '08123456789']
-        );
-
         $this->superadmin = User::create([
             'username'  => 'superadmin_upload',
             'email'     => 'upload_admin@test.local',
             'password'  => bcrypt('password'),
             'level'     => 'superadmin',
             'user_type' => 'admin',
-            'branch_id' => $branch->id,
         ]);
     }
 

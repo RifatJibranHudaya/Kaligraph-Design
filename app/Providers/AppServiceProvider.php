@@ -2,6 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
+use App\Models\HomeContent;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\Portfolio;
+use App\Models\Product;
+use App\Models\ShippingRate;
+use App\Models\User;
+use App\Services\DeletionLogService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -30,6 +40,31 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->configureRateLimiting();
+        $this->configureDeletionLogging();
+    }
+
+    /**
+     * Catat atribut model ke log JSON setiap kali data dihapus.
+     */
+    protected function configureDeletionLogging(): void
+    {
+        $models = [
+            Order::class,
+            OrderItem::class,
+            Payment::class,
+            Product::class,
+            Category::class,
+            Portfolio::class,
+            HomeContent::class,
+            User::class,
+            ShippingRate::class,
+        ];
+
+        foreach ($models as $model) {
+            $model::deleting(function ($instance) use ($model) {
+                DeletionLogService::record($model, $instance->getAttributes(), $instance->getKey());
+            });
+        }
     }
 
     /**

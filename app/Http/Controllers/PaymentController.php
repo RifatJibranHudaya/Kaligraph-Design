@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePaymentRequest;
 use App\Http\Requests\UploadReceiptRequest;
+use App\Models\HomeContent;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\ActivityLogService;
@@ -117,8 +118,9 @@ class PaymentController extends Controller
      */
     public function nota(Payment $payment)
     {
-        $payment->load(['order.branch', 'order.user', 'order.payments', 'user']);
+        $payment->load(['order.user', 'order.payments', 'user']);
         $order = $payment->order;
+        $location = HomeContent::active()->location()->ordered()->first();
 
         $allPayments = $order ? $order->payments()->orderBy('id')->get() : collect([$payment]);
         $totalPaid = $order ? $order->total_dibayar : $payment->jumlah;
@@ -129,6 +131,7 @@ class PaymentController extends Controller
         return view('pembayaran.nota', compact(
             'payment',
             'order',
+            'location',
             'allPayments',
             'totalPaid',
             'orderTotal',
@@ -143,7 +146,8 @@ class PaymentController extends Controller
      */
     public function detailOrder(Order $order)
     {
-        $order->load(['branch', 'user', 'items.product', 'payments.user']);
+        $order->load(['user', 'items.product', 'payments.user']);
+        $location = HomeContent::active()->location()->ordered()->first();
         
         // Policy-based authorization
         $authUser = Auth::guard('customer')->user() ?: Auth::guard('web')->user();
@@ -173,6 +177,7 @@ class PaymentController extends Controller
 
         return view($view, compact(
             'order',
+            'location',
             'allPayments',
             'totalPaid',
             'orderTotal',

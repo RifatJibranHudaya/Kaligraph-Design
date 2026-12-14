@@ -16,7 +16,7 @@ class StatusOrderController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Order::with(['user', 'branch', 'items.product', 'payments'])->latest('id');
+        $query = Order::with(['user', 'items.product', 'payments'])->latest('id');
 
         // Filter by payment method submodule (manual / midtrans)
         $submodule = $request->get('submodule', 'semua');

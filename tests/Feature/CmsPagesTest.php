@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Branch;
 use App\Models\HomeContent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,18 +17,12 @@ class CmsPagesTest extends TestCase
     {
         parent::setUp();
 
-        $branch = Branch::firstOrCreate(
-            ['nama_cabang' => 'Cabang Test CMS'],
-            ['alamat' => 'Jl. Raya Demak No. 1', 'telepon' => '08123456789']
-        );
-
         $this->superadmin = User::create([
             'username'  => 'superadmin_cms',
             'email'     => 'cms_admin@test.local',
             'password'  => bcrypt('password'),
             'level'     => 'superadmin',
             'user_type' => 'admin',
-            'branch_id' => $branch->id,
         ]);
     }
 

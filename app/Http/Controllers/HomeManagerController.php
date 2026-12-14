@@ -14,7 +14,7 @@ class HomeManagerController extends Controller
 {
     public function index(Request $request)
     {
-        $activeTab = in_array($request->query('tab'), ['about', 'article', 'hero'], true)
+        $activeTab = in_array($request->query('tab'), ['about', 'article', 'hero', 'location'], true)
             ? $request->query('tab')
             : 'about';
 
@@ -25,19 +25,21 @@ class HomeManagerController extends Controller
             ->orderByDesc('id')
             ->get();
         $heroItems = HomeContent::section('hero')->ordered()->get();
+        $locationItems = HomeContent::section('location')->ordered()->get();
 
         return view('home_manager.index', compact(
             'activeTab',
             'aboutItems',
             'articleItems',
-            'heroItems'
+            'heroItems',
+            'locationItems'
         ));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'section'        => 'required|in:about,article,hero',
+            'section'        => 'required|in:about,article,hero,location',
             'category_label' => 'nullable|string|max:100',
             'title'          => 'required|string|max:255',
             'slug'           => 'nullable|string|max:255',
@@ -86,7 +88,7 @@ class HomeManagerController extends Controller
     public function update(Request $request, HomeContent $homeContent)
     {
         $validated = $request->validate([
-            'section'        => 'required|in:about,article,hero',
+            'section'        => 'required|in:about,article,hero,location',
             'category_label' => 'nullable|string|max:100',
             'title'          => 'required|string|max:255',
             'slug'           => 'nullable|string|max:255',

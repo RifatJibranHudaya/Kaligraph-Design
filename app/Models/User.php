@@ -2,25 +2,25 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'username',
         'email',
-        'google_id',
+        'email_verified_at',
         'avatar',
         'phone',
         'password',
         'level',
         'user_type',
-        'branch_id',
     ];
 
     protected $hidden = [
@@ -30,14 +30,10 @@ class User extends Authenticatable
 
     protected $casts = [
         'password' => 'hashed',
+        'email_verified_at' => 'datetime',
     ];
 
     // ─── Relationships ───────────────────────────────────────
-
-    public function branch()
-    {
-        return $this->belongsTo(Branch::class);
-    }
 
     public function permissions()
     {
@@ -92,7 +88,8 @@ class User extends Authenticatable
 
     public function hasPermission(string $feature, string $action = 'read'): bool
     {
-        if ($this->isSuperadmin()) return true;
+        // Owner dan Superadmin selalu memiliki seluruh izin.
+        if ($this->isSuperadmin() || $this->isOwner()) return true;
 
         $col = 'can_read';
         if ($action === 'create') {

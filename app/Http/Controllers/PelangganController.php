@@ -117,7 +117,7 @@ class PelangganController extends Controller
     public function orders(User $pelanggan)
     {
         $orders = Order::where('user_id', $pelanggan->id)
-            ->with(['branch', 'items.product'])
+            ->with(['items.product'])
             ->latest('id')
             ->get();
 

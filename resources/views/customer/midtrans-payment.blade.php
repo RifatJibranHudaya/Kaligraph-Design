@@ -797,6 +797,23 @@
   const btnSaveAddr  = document.getElementById('btn-save-address');
   const shipAlert    = document.getElementById('ship-alert');
 
+  // ─── Wilayah pengiriman yang dinonaktifkan admin ───
+  const BLOCKED_SHIPPING = @json($blockedShipping);
+
+  function normWilayah(value) {
+    return String(value || '').trim().toUpperCase();
+  }
+
+  function isProvinceBlocked(id, name) {
+    return (id && BLOCKED_SHIPPING.province_ids.map(String).includes(String(id)))
+        || (normWilayah(name) && BLOCKED_SHIPPING.province_names.includes(normWilayah(name)));
+  }
+
+  function isRegencyBlocked(id, name) {
+    return (id && BLOCKED_SHIPPING.regency_ids.map(String).includes(String(id)))
+        || (normWilayah(name) && BLOCKED_SHIPPING.regency_names.includes(normWilayah(name)));
+  }
+
   function showShipAlert(msg, type = 'error') {
     if (!shipAlert) return;
     shipAlert.style.display = 'block';
@@ -868,7 +885,8 @@
     }
     const data = await fetchEmsifa('/provinces', '/provinces.json');
     if (shipProvince) {
-      populateSelect(shipProvince, data, '-- Pilih Provinsi --');
+      const allowed = (data || []).filter(p => !isProvinceBlocked(p.id, p.name));
+      populateSelect(shipProvince, allowed, '-- Pilih Provinsi --');
     }
   }
 
@@ -883,6 +901,17 @@
     if (shipProvince) {
       const sel = shipProvince.options[shipProvince.selectedIndex];
       document.getElementById('ship-province-name').value = sel ? sel.dataset.name || '' : '';
+
+      // Provinsi dinonaktifkan: hentikan di sini (tidak ada kabupaten yang bisa dipilih).
+      if (shipProvince.value && isProvinceBlocked(shipProvince.value, document.getElementById('ship-province-name').value)) {
+        if (shipRegency) {
+          shipRegency.innerHTML = '<option value="">Wilayah belum terjangkau</option>';
+          shipRegency.disabled = true;
+        }
+        showShipAlert('<i class="bi bi-exclamation-triangle-fill"></i> Wilayah ini belum terjangkau layanan pengiriman kami.', 'error');
+        checkAddressComplete();
+        return;
+      }
     }
     checkAddressComplete();
 
@@ -896,7 +925,8 @@
 
     const data = await fetchEmsifa('/regencies/' + provinceId, '/regencies/' + provinceId + '.json');
     if (shipRegency) {
-      populateSelect(shipRegency, data, '-- Pilih Kabupaten/Kota --');
+      const allowed = (data || []).filter(r => !isRegencyBlocked(r.id, r.name));
+      populateSelect(shipRegency, allowed, '-- Pilih Kabupaten/Kota --');
     }
   }
 
@@ -1000,6 +1030,8 @@
       shipping_district: document.getElementById('ship-district-name').value,
       shipping_village:  document.getElementById('ship-village-name').value,
       shipping_detail:   shipDetail ? shipDetail.value.trim() : '',
+      shipping_province_id: shipProvince ? shipProvince.value : '',
+      shipping_regency_id:  shipRegency ? shipRegency.value : '',
     };
 
     try {
@@ -1241,7 +1273,9 @@
     if (!ongkirRow) return;
 
     try {
-      const res  = await fetch(`{{ url('api/wilayah/shipping-rate') }}?regency=` + encodeURIComponent(regencyName));
+      const res  = await fetch(`{{ url('api/wilayah/shipping-rate') }}?regency=` + encodeURIComponent(regencyName)
+        + '&province_id=' + encodeURIComponent(shipProvince ? shipProvince.value : '')
+        + '&province=' + encodeURIComponent(document.getElementById('ship-province-name').value || ''));
       const data = await res.json();
 
       if (data.available) {

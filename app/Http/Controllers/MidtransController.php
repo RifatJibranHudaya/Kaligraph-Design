@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\ShippingRestriction;
 use App\Services\MidtransService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class MidtransController extends Controller
                 ->with('error', 'Pembayaran via Midtrans hanya tersedia untuk produk e-commerce.');
         }
 
-        $order->load(['items.product.category', 'payments.user', 'branch']);
+        $order->load(['items.product.category', 'payments.user']);
 
         $sisaTagihan = max(0, (int) $order->sisa_tagihan);
         $totalPaid = (int) $order->total_dibayar;
@@ -78,7 +79,7 @@ class MidtransController extends Controller
             'isLunas',
             'snapToken',
             'hasShippingAddress'
-        ));
+        ))->with('blockedShipping', ShippingRestriction::blockedSummary());
     }
 
     /**
@@ -189,6 +190,13 @@ class MidtransController extends Controller
             ], 422);
         }
 
+        if (ShippingRestriction::isBlocked(null, $order->shipping_province, null, $order->shipping_regency)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Wilayah pengiriman pesanan ini belum terjangkau layanan pengiriman kami.',
+            ], 422);
+        }
+
         if ((int) $order->shipping_cost <= 0) {
             return response()->json([
                 'status'  => 'error',
@@ -248,12 +256,32 @@ class MidtransController extends Controller
         }
 
         $validated = $request->validate([
-            'shipping_province' => 'required|string|max:100',
-            'shipping_regency'  => 'required|string|max:150',
-            'shipping_district' => 'required|string|max:150',
-            'shipping_village'  => 'required|string|max:150',
-            'shipping_detail'   => 'required|string|max:500',
+            'shipping_province'    => 'required|string|max:100',
+            'shipping_regency'     => 'required|string|max:150',
+            'shipping_district'    => 'required|string|max:150',
+            'shipping_village'     => 'required|string|max:150',
+            'shipping_detail'      => 'required|string|max:500',
+            'shipping_province_id' => 'nullable|string|max:20',
+            'shipping_regency_id'  => 'nullable|string|max:20',
         ]);
+
+        // ID wilayah hanya untuk validasi restriksi, bukan kolom order.
+        $provinceId = (string) $request->input('shipping_province_id', '');
+        $regencyId  = (string) $request->input('shipping_regency_id', '');
+
+        if (ShippingRestriction::isBlocked(
+            $provinceId !== '' ? $provinceId : null,
+            $validated['shipping_province'],
+            $regencyId !== '' ? $regencyId : null,
+            $validated['shipping_regency']
+        )) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Wilayah tujuan belum terjangkau layanan pengiriman kami. Silakan pilih alamat lain.',
+            ], 422);
+        }
+
+        unset($validated['shipping_province_id'], $validated['shipping_regency_id']);
 
         // Cari ongkir dari master tarif lokal, atau gunakan tarif pengiriman nasional default (seluruh Indonesia).
         $resolved = \App\Models\ShippingRate::resolveForRegency($validated['shipping_regency']);

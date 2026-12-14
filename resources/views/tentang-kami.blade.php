@@ -470,23 +470,22 @@
     </section>
   @endif
 
-  @if($branches->count() > 0)
+  @if($location)
     <div class="section-heading">
-      <h2>Workshop & Lokasi Cabang</h2>
-      <p>Anda dapat berkonsultasi langsung atau melihat sampel bahan di cabang kami.</p>
+      <h2>{{ $location->title ?: 'Workshop & Lokasi' }}</h2>
+      <p>Anda dapat berkonsultasi langsung atau melihat sampel bahan di workshop kami.</p>
     </div>
     <section class="branches-grid">
-      @foreach($branches as $branch)
-        <div class="branch-box">
-          <h3><i class="bi bi-geo-alt-fill" style="color:var(--primary); margin-right:6px;"></i> {{ $branch->nama_cabang }}</h3>
-          <p>{{ $branch->alamat ?: 'Showroom & Workshop Kafa Advertising' }}</p>
-          @if($branch->map_url)
-            <a href="{{ $branch->map_url }}" target="_blank" style="display:inline-flex; align-items:center; gap:5px; margin-top:10px; font-size:12.5px; font-weight:700; color:var(--primary); text-decoration:none;">
-              Buka Google Maps <i class="bi bi-arrow-right"></i>
-            </a>
-          @endif
-        </div>
-      @endforeach
+      <div class="branch-box">
+        <h3><i class="{{ $location->icon_class }}" style="color:var(--primary); margin-right:6px;"></i> {{ $location->title }}</h3>
+        <p>{{ $location->subtitle ?: 'Showroom & Workshop Kafa Advertising' }}</p>
+        @php($mapLink = \App\Helpers\MapEmbedHelper::extractSafeMapEmbedUrl($location->content))
+        @if($mapLink)
+          <a href="{{ $mapLink }}" target="_blank" style="display:inline-flex; align-items:center; gap:5px; margin-top:10px; font-size:12.5px; font-weight:700; color:var(--primary); text-decoration:none;">
+            Buka Google Maps <i class="bi bi-arrow-right"></i>
+          </a>
+        @endif
+      </div>
     </section>
   @endif
 

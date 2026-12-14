@@ -233,7 +233,7 @@
 
     <div class="auth-footer">
       Belum memiliki akun? <a href="{{ route('register.customer') }}"><i class="bi bi-person-plus-fill"></i> Daftar Akun Baru</a><br>
-      <a href="{{ route('login') }}" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--text-muted); font-weight: normal;"><i class="bi bi-arrow-left"></i> Pilih Jalur Login Lain</a>
+      <a href="{{ route('home') }}" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--text-muted); font-weight: normal;"><i class="bi bi-arrow-left"></i> Kembali ke Beranda</a>
     </div>
   </div>
 </div>

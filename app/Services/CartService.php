@@ -151,7 +151,6 @@ class CartService
             // Create Order with server-calculated total
             $order = Order::create([
                 'user_id'         => $user->id,
-                'branch_id'       => $extraData['branch_id'] ?? null,
                 'kategori'        => $extraData['kategori'] ?? null,
                 'total'           => $serverTotal,
                 'keterangan'      => $extraData['keterangan'] ?? null,

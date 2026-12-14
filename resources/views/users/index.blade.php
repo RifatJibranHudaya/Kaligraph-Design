@@ -43,25 +43,14 @@
         </div>
       </div>
 
-      <div class="grid grid-2">
-        <div class="form-group">
-          <label class="form-label">Role Level *</label>
-          <select name="level" class="form-control" required>
-            <option value="kasir">Kasir</option>
-            <option value="admin">Admin Multi-Modul</option>
-            <option value="owner">Owner / Manajer</option>
-            <option value="superadmin">Superadmin System</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Cabang Penugasan</label>
-          <select name="branch_id" class="form-control">
-            <option value="">Semua Cabang / Bebas</option>
-            @foreach($branches as $b)
-              <option value="{{ $b->id }}">{{ $b->nama_cabang }}</option>
-            @endforeach
-          </select>
-        </div>
+      <div class="form-group">
+        <label class="form-label">Role Level *</label>
+        <select name="level" class="form-control" required>
+          <option value="kasir">Kasir</option>
+          <option value="admin">Admin Multi-Modul</option>
+          <option value="owner">Owner / Manajer</option>
+          <option value="superadmin">Superadmin System</option>
+        </select>
       </div>
 
       <div class="form-group">
@@ -84,7 +73,6 @@
           <tr>
             <th>User</th>
             <th>Role Level</th>
-            <th>Cabang</th>
             <th>Tgl Daftar</th>
             <th>Aksi</th>
           </tr>
@@ -103,9 +91,6 @@
                   {{ strtoupper($u->level) }}
                 </span>
               </td>
-              <td>
-                <span style="font-size:12px;">{{ $u->branch ? $u->branch->nama_cabang : 'Semua Cabang' }}</span>
-              </td>
               <td>{{ $u->created_at ? $u->created_at->format('d/m/Y') : '-' }}</td>
               <td>
                 @if($u->id !== auth()->id())
@@ -121,7 +106,7 @@
             </tr>
           @empty
             <tr>
-              <td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">
+              <td colspan="4" style="text-align:center; color:var(--text-muted); padding:30px;">
                 Belum ada data user.
               </td>
             </tr>

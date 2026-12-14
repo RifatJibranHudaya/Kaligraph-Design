@@ -1032,14 +1032,6 @@
           </div>
         </a>
       </li>
-      <li class="drawer-menu-item">
-        <a href="{{ route('login.admin') }}" class="drawer-link highlight-admin" onclick="closeSideNav()">
-          <div class="drawer-link-left">
-            <span class="drawer-link-num">08</span>
-            <span><i class="bi bi-shield-lock" style="margin-right:6px;"></i> Login Admin & Staff</span>
-          </div>
-        </a>
-      </li>
     </ul>
 
     <!-- User Profile Section in Drawer -->

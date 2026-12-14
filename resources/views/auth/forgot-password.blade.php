@@ -186,7 +186,7 @@
     </form>
 
     <div class="auth-footer">
-      Ingat kata sandi Anda? <a href="{{ route('login') }}">Kembali ke Login</a>
+      Ingat kata sandi Anda? <a href="{{ route('login.customer') }}">Kembali ke Login</a>
     </div>
   </div>
 </div>

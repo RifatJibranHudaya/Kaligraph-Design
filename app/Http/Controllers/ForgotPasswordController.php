@@ -284,6 +284,9 @@ class ForgotPasswordController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // Putuskan sesi lama & cookie remember-me setelah password diganti.
+        $user->forceFill(['remember_token' => null])->save();
+
         // Invalidate reset session
         session()->forget(['reset_email', 'reset_token']);
 

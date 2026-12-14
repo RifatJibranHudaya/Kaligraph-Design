@@ -7,11 +7,13 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\ProductService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class DualProductSubmoduleTest extends TestCase
 {
+    use RefreshDatabase;
     /**
      * Test creating both custom_wa and ecommerce sub-module products.
      */
@@ -166,6 +168,7 @@ class DualProductSubmoduleTest extends TestCase
             'password' => bcrypt('password123'),
             'level'    => 'customer',
             'user_type'=> 'customer',
+            'email_verified_at' => now(),
         ]);
 
         $ecProduct = Product::create([
@@ -255,6 +258,7 @@ class DualProductSubmoduleTest extends TestCase
             'password' => bcrypt('password123'),
             'level'    => 'customer',
             'user_type'=> 'customer',
+            'email_verified_at' => now(),
         ]);
 
         $product = Product::create([
@@ -315,6 +319,7 @@ class DualProductSubmoduleTest extends TestCase
             'password' => bcrypt('password123'),
             'level'    => 'customer',
             'user_type'=> 'customer',
+            'email_verified_at' => now(),
         ]);
 
         // First OTP request succeeds
@@ -342,6 +347,7 @@ class DualProductSubmoduleTest extends TestCase
             'password' => bcrypt('password123'),
             'level'    => 'customer',
             'user_type'=> 'customer',
+            'email_verified_at' => now(),
         ]);
 
         $product = Product::create([
@@ -429,6 +435,7 @@ class DualProductSubmoduleTest extends TestCase
             'password'   => bcrypt('Secret123!'),
             'user_type'  => 'customer',
             'level'      => 'customer',
+            'email_verified_at' => now(),
             'is_active'  => 1,
         ]);
 
@@ -439,7 +446,6 @@ class DualProductSubmoduleTest extends TestCase
             'harga'        => 200000,
             'stock'        => 5,
             'is_active'    => true,
-            'branch_id'    => null,
         ]);
 
         $order = Order::create([

@@ -33,7 +33,7 @@ class DashboardController extends Controller
         $totalPembayaran = Payment::sum('jumlah');
 
         // Recent orders (latest 5)
-        $recentOrders = Order::with(['user', 'branch', 'payments'])
+        $recentOrders = Order::with(['user', 'payments'])
             ->latest('id')
             ->take(5)
             ->get();

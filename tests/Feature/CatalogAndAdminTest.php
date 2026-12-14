@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Payment;
@@ -13,6 +12,8 @@ use Tests\TestCase;
 
 class CatalogAndAdminTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected User $admin;
     protected Category $category;
     protected Product $product;
@@ -21,11 +22,6 @@ class CatalogAndAdminTest extends TestCase
     {
         parent::setUp();
 
-        $branch = Branch::firstOrCreate(
-            ['nama_cabang' => 'Showroom Test'],
-            ['alamat' => 'Alamat Test']
-        );
-
         $this->admin = User::firstOrCreate(
             ['email' => 'admin_test@example.com'],
             [
@@ -33,7 +29,6 @@ class CatalogAndAdminTest extends TestCase
                 'password' => bcrypt('password'),
                 'level' => 'superadmin',
                 'user_type' => 'admin',
-                'branch_id' => $branch->id,
             ]
         );
 
@@ -205,7 +200,7 @@ class CatalogAndAdminTest extends TestCase
             'password_confirmation' => 'secret123',
         ]);
 
-        $response->assertRedirect(route('customer.dashboard'));
+        $response->assertRedirect(route('verification.notice'));
 
         $user = User::where('email', $uniqueEmail)->first();
         $this->assertNotNull($user);
@@ -271,6 +266,7 @@ class CatalogAndAdminTest extends TestCase
             'password'  => bcrypt('password'),
             'level'     => 'customer',
             'user_type' => 'customer',
+            'email_verified_at' => now(),
         ]);
 
         $response = $this->actingAs($this->admin)->getJson('/status-order/search-pelanggan?q=' . $uniqueUser);
@@ -291,7 +287,6 @@ class CatalogAndAdminTest extends TestCase
             'total'          => 1200000,
             'status'         => 'order',
             'user_id'        => $this->admin->id,
-            'branch_id'      => $this->admin->branch_id,
         ]);
 
         $payment = Payment::create([

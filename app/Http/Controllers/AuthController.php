@@ -7,24 +7,16 @@ use App\Http\Requests\LoginCustomerRequest;
 use App\Http\Requests\RegisterCustomerRequest;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     /**
-     * Show the login choice portal (Customer vs Admin).
-     */
-    public function showLogin()
-    {
-        return view('auth.login');
-    }
-
-    /**
-     * Show Admin / Staff Login form.
+     * Show Admin / Staff Login form (hanya tersedia di /admin).
      */
     public function showAdminLogin()
     {
@@ -68,10 +60,6 @@ class AuthController extends Controller
 
         // Regenerate session to prevent fixation attacks and clear old session data
         $request->session()->regenerate();
-
-        if ($user->branch_id) {
-            Session::put('active_branch_id', $user->branch_id);
-        }
 
         ActivityLogService::log('login_admin', 'auth', 'Admin/Staff logged in: ' . $user->username);
 
@@ -156,10 +144,7 @@ class AuthController extends Controller
             // If an admin logs in here, log them into web guard and redirect to admin dashboard
             Auth::guard('web')->login($user, $remember);
             $request->session()->regenerate();
-            
-            if ($user->branch_id) {
-                Session::put('active_branch_id', $user->branch_id);
-            }
+
             return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang kembali, ' . $user->username . '!');
         }
 
@@ -217,9 +202,11 @@ class AuthController extends Controller
 
         Auth::guard('customer')->login($user);
 
+        event(new Registered($user));
+
         ActivityLogService::log('register_customer', 'auth', "New customer registered: {$user->username} ({$user->email})");
 
-        return redirect()->route('customer.dashboard')->with('success', 'Pendaftaran berhasil! Selamat datang di Kafa Advertising.');
+        return redirect()->route('verification.notice')->with('success', 'Pendaftaran berhasil! Silakan verifikasi email Anda.');
     }
 
     /**
@@ -254,24 +241,5 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'Anda telah berhasil keluar dari Portal Pelanggan.');
-    }
-
-    /**
-     * Switch Active Branch for Admin/Owner.
-     */
-    public function switchBranch(Request $request)
-    {
-        $request->validate([
-            'branch_id' => 'nullable|exists:branches,id',
-        ]);
-
-        $user = Auth::guard('web')->user();
-        if (!$user || !$user->isOwner()) {
-            return back()->with('error', 'Hanya Owner/Superadmin yang dapat mengubah cabang aktif.');
-        }
-
-        Session::put('active_branch_id', $request->branch_id ?: null);
-
-        return back()->with('success', 'Cabang aktif berhasil diubah.');
     }
 }

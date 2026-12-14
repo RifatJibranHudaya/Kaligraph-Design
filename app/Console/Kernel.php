@@ -16,6 +16,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('orders:expire-unpaid')
             ->everyFiveMinutes()
             ->withoutOverlapping();
+
+        // Hapus log penghapusan data yang lebih tua dari 7 hari (yang belum dibackup).
+        $schedule->command('deletion-logs:prune --days=7')
+            ->daily()
+            ->withoutOverlapping();
     }
 
     /**

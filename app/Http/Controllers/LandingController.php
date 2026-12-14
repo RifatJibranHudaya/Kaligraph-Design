@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Branch;
 use App\Models\Category;
 use App\Models\HomeContent;
 use App\Models\Portfolio;
@@ -13,10 +12,10 @@ class LandingController extends Controller
     public function index()
     {
         $homeContents = HomeContent::active()->ordered()->get()->groupBy('section');
-        $branches = Branch::all();
+        $location = HomeContent::active()->location()->ordered()->first();
         $categories = Category::active()->ordered()->withCount(['activeProducts as products_count'])->get();
 
-        return view('landing', compact('homeContents', 'branches', 'categories'));
+        return view('landing', compact('homeContents', 'location', 'categories'));
     }
 
     /**
@@ -121,7 +120,7 @@ class LandingController extends Controller
     public function about()
     {
         $aboutSections = HomeContent::active()->about()->ordered()->get();
-        $branches = Branch::all();
+        $location = HomeContent::active()->location()->ordered()->first();
         $latestArticles = HomeContent::active()
             ->articles()
             ->orderByDesc('published_at')
@@ -129,7 +128,7 @@ class LandingController extends Controller
             ->take(3)
             ->get();
 
-        return view('tentang-kami', compact('aboutSections', 'branches', 'latestArticles'));
+        return view('tentang-kami', compact('aboutSections', 'location', 'latestArticles'));
     }
 
     /**

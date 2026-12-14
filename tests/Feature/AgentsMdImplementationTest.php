@@ -40,6 +40,7 @@ class AgentsMdImplementationTest extends TestCase
                 'password'  => bcrypt('password123'),
                 'level'     => 'customer',
                 'user_type' => 'customer',
+                'email_verified_at' => now(),
             ]
         );
     }
@@ -59,7 +60,6 @@ class AgentsMdImplementationTest extends TestCase
             'harga_max'    => '1.500.000',
             'price_per_m2' => '250.000',
             'min_area_m2'  => '1,5', // Format koma desimal
-            'berat_gram'   => '2.500',
         ]);
 
         $response->assertSessionHasNoErrors();
@@ -69,7 +69,6 @@ class AgentsMdImplementationTest extends TestCase
             'harga_max'    => 1500000,
             'price_per_m2' => 250000,
             'min_area_m2'  => 1.5,
-            'berat_gram'   => 2500,
         ]);
     }
 

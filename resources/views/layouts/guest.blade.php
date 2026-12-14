@@ -8,6 +8,7 @@
   <link rel="alternate icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
   <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
   <meta name="theme-color" content="#0064e0">
+  @yield('meta_robots')
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

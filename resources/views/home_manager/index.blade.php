@@ -15,18 +15,21 @@
     'bi-type-bold'        => 'Tipografi / Huruf Timbul',
     'bi-journal-richtext' => 'Artikel & Panduan',
     'bi-stars'            => 'Bintang / Hero',
+    'bi-geo-alt-fill'     => 'Lokasi / Peta',
   ];
 
   $tabItems = match ($activeTab) {
-    'article' => $articleItems,
-    'hero'    => $heroItems,
-    default   => $aboutItems,
+    'article'  => $articleItems,
+    'hero'     => $heroItems,
+    'location' => $locationItems,
+    default    => $aboutItems,
   };
 
   $tabTitle = match ($activeTab) {
-    'article' => 'Artikel & Panduan',
-    'hero'    => 'Hero Landing Page',
-    default   => 'Halaman Tentang Kami',
+    'article'  => 'Artikel & Panduan',
+    'hero'     => 'Hero Landing Page',
+    'location' => 'Lokasi & Peta',
+    default    => 'Halaman Tentang Kami',
   };
 @endphp
 
@@ -73,6 +76,12 @@
     <i class="bi bi-stars"></i> Hero Landing
     <span class="badge" style="background:rgba(255,255,255,0.2); color:inherit;">{{ $heroItems->count() }}</span>
   </a>
+  <a href="{{ route('home_manager.index', ['tab' => 'location']) }}"
+     class="btn {{ $activeTab === 'location' ? 'btn-primary' : 'btn-secondary' }}"
+     style="display:inline-flex; align-items:center; gap:8px;">
+    <i class="bi bi-geo-alt-fill"></i> Lokasi & Peta
+    <span class="badge" style="background:rgba(255,255,255,0.2); color:inherit;">{{ $locationItems->count() }}</span>
+  </a>
 </div>
 
 <div class="grid grid-2">
@@ -85,7 +94,7 @@
       @csrf
       <input type="hidden" name="section" value="{{ $activeTab }}">
 
-      @if($activeTab !== 'hero')
+      @if($activeTab !== 'hero' && $activeTab !== 'location')
       <div class="form-group">
         <label class="form-label">
           {{ $activeTab === 'article' ? 'Kategori Artikel' : 'Tipe Blok / Kategori' }}
@@ -99,12 +108,14 @@
       @endif
 
       <div class="form-group">
-        <label class="form-label">{{ $activeTab === 'article' ? 'Judul Artikel *' : 'Judul Utama *' }}</label>
+        <label class="form-label">
+          {{ $activeTab === 'article' ? 'Judul Artikel *' : ($activeTab === 'location' ? 'Nama Lokasi *' : 'Judul Utama *') }}
+        </label>
         <input type="text"
                name="title"
                class="form-control"
                value="{{ old('title') }}"
-               placeholder="{{ $activeTab === 'article' ? 'cth. Cara Memilih Neon Box Akrilik yang Awet' : ($activeTab === 'hero' ? 'cth. Solusi Neon Box Custom Terbaik' : 'cth. Visi & Misi Kafa Advertising') }}"
+               placeholder="{{ $activeTab === 'article' ? 'cth. Cara Memilih Neon Box Akrilik yang Awet' : ($activeTab === 'hero' ? 'cth. Solusi Neon Box Custom Terbaik' : ($activeTab === 'location' ? 'cth. Cabang & Workshop Kami' : 'cth. Visi & Misi Kafa Advertising')) }}"
                required>
       </div>
 
@@ -118,26 +129,26 @@
 
       <div class="form-group">
         <label class="form-label">
-          {{ $activeTab === 'article' ? 'Ringkasan / Lead Artikel' : 'Sub Judul / Tagline' }}
+          {{ $activeTab === 'article' ? 'Ringkasan / Lead Artikel' : ($activeTab === 'location' ? 'Alamat Lengkap' : 'Sub Judul / Tagline') }}
         </label>
         <input type="text"
                name="subtitle"
                class="form-control"
                value="{{ old('subtitle') }}"
-               placeholder="{{ $activeTab === 'article' ? 'Ringkasan singkat yang tampil di daftar artikel...' : 'cth. Spesialis Neon Box & Signage Custom' }}">
+               placeholder="{{ $activeTab === 'article' ? 'Ringkasan singkat yang tampil di daftar artikel...' : ($activeTab === 'location' ? 'cth. Jl. Krajan 02/03, Ploso, Karangtengah, Demak, Jawa Tengah 59553' : 'cth. Spesialis Neon Box & Signage Custom') }}">
       </div>
 
       <div class="form-group">
         <label class="form-label">
-          {{ $activeTab === 'article' ? 'Isi Lengkap Artikel' : 'Deskripsi / Isi Konten' }}
+          {{ $activeTab === 'article' ? 'Isi Lengkap Artikel' : ($activeTab === 'location' ? 'URL / Embed Google Maps' : 'Deskripsi / Isi Konten') }}
         </label>
         <textarea name="content"
                   class="form-control"
                   rows="{{ $activeTab === 'article' ? 7 : 4 }}"
-                  placeholder="{{ $activeTab === 'article' ? 'Tulis isi artikel di sini. Pisahkan paragraf dengan Enter kosong...' : 'Tulis isi konten...' }}">{{ old('content') }}</textarea>
+                  placeholder="{{ $activeTab === 'article' ? 'Tulis isi artikel di sini. Pisahkan paragraf dengan Enter kosong...' : ($activeTab === 'location' ? 'Tempelkan URL atau kode <iframe> Google Maps (https)...' : 'Tulis isi konten...') }}">{{ old('content') }}</textarea>
       </div>
 
-      @if($activeTab !== 'hero')
+      @if($activeTab !== 'hero' && $activeTab !== 'location')
       <div class="form-group">
         <label class="form-label">Foto / Cover (JPG, PNG, WEBP max 3MB)</label>
         <input type="file" name="image" class="form-control" accept="image/*" onchange="previewCmsImage(this, 'createPreviewImg', 'createPreviewWrap')">
@@ -418,8 +429,9 @@ function openEditCmsModal(btn) {
 
   const isArticle = item.section === 'article';
   const isHero = item.section === 'hero';
-  document.getElementById('editCategoryGroup').style.display = isHero ? 'none' : 'block';
-  document.getElementById('editImageGroup').style.display = isHero ? 'none' : 'block';
+  const isLocation = item.section === 'location';
+  document.getElementById('editCategoryGroup').style.display = (isHero || isLocation) ? 'none' : 'block';
+  document.getElementById('editImageGroup').style.display = (isHero || isLocation) ? 'none' : 'block';
   document.getElementById('editSlugGroup').style.display = isArticle ? 'block' : 'none';
   document.getElementById('editPublishedGroup').style.display = isArticle ? 'block' : 'none';
 

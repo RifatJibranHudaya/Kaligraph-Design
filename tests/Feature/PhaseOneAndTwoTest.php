@@ -16,6 +16,7 @@ use Tests\TestCase;
 
 class PhaseOneAndTwoTest extends TestCase
 {
+    use RefreshDatabase;
     /**
      * Test Security Headers middleware is active.
      */
@@ -59,6 +60,8 @@ class PhaseOneAndTwoTest extends TestCase
             'password' => bcrypt('password123'),
             'level' => 'customer',
             'user_type' => 'customer',
+            'email_verified_at' => now(),
+            'email_verified_at' => now(),
             'phone' => '081234567890',
         ]);
 
@@ -117,6 +120,7 @@ class PhaseOneAndTwoTest extends TestCase
             'password' => bcrypt('password123'),
             'level' => 'customer',
             'user_type' => 'customer',
+            'email_verified_at' => now(),
         ]);
 
         $customerB = User::create([
@@ -125,6 +129,7 @@ class PhaseOneAndTwoTest extends TestCase
             'password' => bcrypt('password123'),
             'level' => 'customer',
             'user_type' => 'customer',
+            'email_verified_at' => now(),
         ]);
 
         $orderA = Order::create([

@@ -193,7 +193,6 @@ class CartController extends Controller
 
                 $newOrder = Order::create([
                     'user_id'         => $user->id,
-                    'branch_id'       => null,
                     'kategori'        => $product->category->nama ?? null,
                     'total'           => $serverTotal,
                     'status'          => Order::STATUS_ORDER,

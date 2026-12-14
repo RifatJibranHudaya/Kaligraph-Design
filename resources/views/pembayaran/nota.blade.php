@@ -371,8 +371,8 @@
         Advertising &bull; Neon Box &bull; Huruf Timbul &bull; Signage
       </div>
       <div class="brand-address">
-  {{ $order && $order->branch ? $order->branch->nama_cabang : 'Pusat Workshop & Showroom' }}<br>
-  {{ $order && $order->branch && $order->branch->alamat ? $order->branch->alamat : 'Jl. Krajan 02/03, Ploso, Karangtengah, Demak, Jawa Tengah 59553' }} &bull; WA: {{ $order && $order->branch && $order->branch->no_hp ? $order->branch->no_hp : '085325025036' }}
+  {{ $location?->title ?: config('company.name') }}<br>
+  {{ $location?->subtitle ?: config('company.address') }} &bull; WA: {{ config('company.phone') }}
 </div>
 
     <!-- Nota Reference & Status -->

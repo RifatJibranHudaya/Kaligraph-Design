@@ -1061,35 +1061,36 @@
   </div>
 </div>
 
-<!-- ─── Branches & Showrooms ─── -->
+<!-- ─── Location & Showroom (CMS: section "location") ─── -->
 <section class="section" id="cabang" style="padding-top: 10px;">
   <div class="section-badge"><i class="bi bi-geo-alt-fill" style="margin-right:4px;"></i> Lokasi Showroom</div>
-  <h2 class="section-title">Cabang & Workshop Kami</h2>
-  <p class="section-subtitle">Kunjungi showroom untuk melihat langsung sampel bahan dan pencahayaan LED.</p>
+  <h2 class="section-title">{{ $location->title ?? 'Cabang & Workshop Kami' }}</h2>
+  <p class="section-subtitle">{{ $location->subtitle ?? 'Kunjungi showroom untuk melihat langsung sampel bahan dan pencahayaan LED.' }}</p>
 
   <div class="branches-grid">
-    @forelse($branches as $b)
+    @if($location)
+      @php($mapLink = \App\Helpers\MapEmbedHelper::extractSafeMapEmbedUrl($location->content))
       <div class="branch-card">
-        <div class="branch-name">{{ $b->nama_cabang }}</div>
-        <p class="branch-addr">{{ $b->alamat ?: 'Showroom & Workshop Kafa Advertising' }}</p>
-        
-        @if($b->clean_iframe)
+        <div class="branch-name"><i class="{{ $location->icon_class }}" style="margin-right:6px;"></i> {{ $location->title }}</div>
+        <p class="branch-addr">{{ $location->subtitle ?: 'Showroom & Workshop Kafa Advertising' }}</p>
+
+        @if($location->clean_map_iframe)
           <div style="border-radius: var(--radius-xl); overflow:hidden; margin-top:8px;">
-            {!! $b->clean_iframe !!}
+            {!! $location->clean_map_iframe !!}
           </div>
         @endif
 
-        @if($b->map_url && !$b->clean_iframe)
-          <a href="{{ $b->map_url }}" target="_blank" class="btn-pill btn-meta-ghost" style="margin-top: 8px; font-size: 12px; padding: 6px 16px;">
+        @if($mapLink)
+          <a href="{{ $mapLink }}" target="_blank" class="btn-pill btn-meta-ghost" style="margin-top: 8px; font-size: 12px; padding: 6px 16px;">
             <i class="bi bi-geo-alt" style="margin-right:4px;"></i> Buka di Google Maps
           </a>
         @endif
       </div>
-    @empty
+    @else
       <div style="grid-column:1/-1; text-align:center; padding:40px 0; color:var(--text-muted);">
         Informasi lokasi showroom segera hadir.
       </div>
-    @endforelse
+    @endif
   </div>
 </section>
 
@@ -1187,15 +1188,13 @@
 
     <!-- Col 5: Lokasi & Workshop -->
     <div class="footer-col">
-      <h4>Workshop & Cabang</h4>
+      <h4>Workshop & Lokasi</h4>
       <ul>
-        @forelse($branches->take(4) as $branch)
-          <li><a href="#cabang">{{ $branch->nama_cabang }}</a></li>
-        @empty
-          <li><a href="#cabang">Showroom Demak (Pusat)</a></li>
-          <li><a href="#cabang">Workshop Semarang</a></li>
-          <li><a href="#cabang">Cabang Surabaya</a></li>
-        @endforelse
+        @if($location)
+          <li><a href="#cabang">{{ $location->title }}</a></li>
+        @else
+          <li><a href="#cabang">Showroom & Workshop</a></li>
+        @endif
       </ul>
     </div>
 

@@ -62,6 +62,20 @@ class HomeContent extends Model
         return $query->where('section', 'article');
     }
 
+    public function scopeLocation($query)
+    {
+        return $query->where('section', 'location');
+    }
+
+    /**
+     * Render peta yang aman dari section location.
+     * `content` berisi URL/embed peta, `subtitle` berisi alamat.
+     */
+    public function getCleanMapIframeAttribute(): ?string
+    {
+        return \App\Helpers\MapEmbedHelper::iframe($this->content);
+    }
+
     public function scopeOrdered($query)
     {
         return $query->orderBy('order_index')->orderByDesc('id');

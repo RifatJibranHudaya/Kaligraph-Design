@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Branch;
 use App\Models\HomeContent;
 use App\Models\Product;
 use App\Models\User;
@@ -16,19 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Create Default Branch
-        $branchUtama = Branch::firstOrCreate(
-            ['nama_cabang' => 'Showroom Utama - Pusat'],
-            ['alamat' => 'Plosokrajan, Ploso, Kec. Karangtengah, Kabupaten Demak, Jawa Tengah 59561',
-             'map_url' => 'https://maps.app.goo.gl/s3bop6MTSWfp8yCt8']
-        );
-
-        Branch::firstOrCreate(
-            ['nama_cabang' => 'Workshop Kaligraph - Cabang Barat'],
-            ['alamat' => '', 'map_url' => null]
-        );
-
-        // 2. Create Initial Accounts
+        // 1. Create Initial Accounts
         $superadmin = User::firstOrCreate(
             ['username' => 'admin'],
             [
@@ -36,7 +23,7 @@ class DatabaseSeeder extends Seeder
                 'phone'     => '082242871692',
                 'password'  => Hash::make('admin'),
                 'level'     => 'superadmin',
-                'branch_id' => $branchUtama->id,
+                'email_verified_at' => now(),
             ]
         );
 
@@ -47,7 +34,7 @@ class DatabaseSeeder extends Seeder
                 'phone'     => '082242871692',
                 'password'  => Hash::make('owner'),
                 'level'     => 'owner',
-                'branch_id' => $branchUtama->id,
+                'email_verified_at' => now(),
             ]
         );
 
@@ -58,7 +45,7 @@ class DatabaseSeeder extends Seeder
                 'phone'     => '082242871692',
                 'password'  => Hash::make('kasir'),
                 'level'     => 'kasir',
-                'branch_id' => $branchUtama->id,
+                'email_verified_at' => now(),
             ]
         );
 
@@ -88,6 +75,18 @@ class DatabaseSeeder extends Seeder
                 'content'     => 'Kami berkomitmen menghadirkan solusi neon box dan signage berkualitas tinggi dengan material premium, pengerjaan presisi, dan layanan purna jual terpercaya.',
                 'icon'        => '🏪',
                 'order_index' => 2,
+                'is_active'   => true,
+            ]
+        );
+
+        HomeContent::firstOrCreate(
+            ['section' => 'location'],
+            [
+                'title'       => 'Cabang & Workshop Kami',
+                'subtitle'    => 'Plosokrajan, Ploso, Kec. Karangtengah, Kabupaten Demak, Jawa Tengah 59561',
+                'content'     => 'https://www.google.com/maps?q=' . urlencode('Plosokrajan, Ploso, Karangtengah, Demak, Jawa Tengah') . '&output=embed',
+                'icon'        => 'bi-geo-alt-fill',
+                'order_index' => 3,
                 'is_active'   => true,
             ]
         );

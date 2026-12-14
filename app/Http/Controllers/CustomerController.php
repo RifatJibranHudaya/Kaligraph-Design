@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
@@ -29,7 +28,7 @@ class CustomerController extends Controller
         
         // Fetch customer's orders - only orders belonging to this authenticated customer
         $orders = Order::where('user_id', $user->id)
-            ->with(['branch', 'items.product'])
+            ->with(['items.product'])
             ->latest()
             ->paginate(10);
 
@@ -77,9 +76,8 @@ class CustomerController extends Controller
         }
 
         $products = $productQuery->get();
-        $branches = Branch::all();
 
-        return view('customer.dashboard', compact('user', 'orders', 'products', 'categories', 'branches'));
+        return view('customer.dashboard', compact('user', 'orders', 'products', 'categories'));
     }
 
     /**
@@ -121,11 +119,26 @@ class CustomerController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $user->update([
+        $emailChanged = strcasecmp((string) $user->email, $validated['email']) !== 0;
+
+        $payload = [
             'username' => $validated['username'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? $user->phone,
-        ]);
+            'email'    => $validated['email'],
+            'phone'    => $validated['phone'] ?? $user->phone,
+        ];
+
+        if ($emailChanged) {
+            $payload['email_verified_at'] = null;
+        }
+
+        $user->update($payload);
+
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+
+            return redirect()->route('verification.notice')
+                ->with('success', 'Email berhasil diubah. Silakan verifikasi email baru Anda.');
+        }
 
         return redirect()->route('customer.dashboard')->with('success', 'Profil berhasil diperbarui!');
     }

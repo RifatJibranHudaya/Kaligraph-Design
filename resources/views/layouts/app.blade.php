@@ -413,17 +413,6 @@
       gap: 12px;
     }
 
-    .branch-selector {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-full);
-      padding: 6px 14px;
-      font-size: 13px;
-    }
-
     .theme-toggle-btn {
       background: var(--surface-soft);
       border: 1px solid var(--border-color);
@@ -1152,15 +1141,15 @@
       </div>
       @endif
 
-      @if(auth()->user()->isOwner())
-      <a href="{{ route('branches.index') }}" class="menu-item {{ request()->routeIs('branches.*') ? 'active' : '' }}">
-        <i class="bi bi-building-fill icon"></i> Cabang & Showroom
-      </a>
-      @endif
-
       @if(auth()->user()->hasPermission('home_manager'))
       <a href="{{ route('home_manager.index') }}" class="menu-item {{ request()->routeIs('home_manager.*') ? 'active' : '' }}">
         <i class="bi bi-file-earmark-richtext-fill icon"></i> CMS Tentang & Artikel
+      </a>
+      @endif
+
+      @if(auth()->user()->hasPermission('laporan'))
+      <a href="{{ route('laporan.index') }}" class="menu-item {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
+        <i class="bi bi-graph-up-arrow icon"></i> Laporan Keuangan
       </a>
       @endif
 

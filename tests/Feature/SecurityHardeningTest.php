@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Branch;
+use App\Helpers\MapEmbedHelper;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -28,6 +28,7 @@ class SecurityHardeningTest extends TestCase
             'password' => bcrypt('password123'),
             'level' => 'customer',
             'user_type' => 'customer',
+            'email_verified_at' => now(),
         ], $overrides));
     }
 
@@ -127,26 +128,21 @@ class SecurityHardeningTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $superadmin->id]);
     }
 
-    public function test_branch_iframe_is_sanitized_against_stored_xss(): void
+    public function test_map_embed_iframe_is_sanitized_against_stored_xss(): void
     {
-        $branch = Branch::create([
-            'nama_cabang' => 'Cabang XSS',
-            'map_iframe' => '<iframe src="https://www.google.com/maps/embed?pb=abc" onload="alert(1)" srcdoc="<script>alert(2)</script>"></iframe><script>alert(3)</script>',
-        ]);
+        $malicious = '<iframe src="https://www.google.com/maps/embed?pb=abc" onload="alert(1)" srcdoc="<script>alert(2)</script>"></iframe><script>alert(3)</script>';
 
-        $iframe = $branch->clean_iframe;
+        $iframe = MapEmbedHelper::iframe($malicious);
 
         $this->assertNotNull($iframe);
         $this->assertStringContainsString('https://www.google.com/maps/embed?pb=abc', $iframe);
         $this->assertStringNotContainsString('onload', $iframe);
+        $this->assertStringNotContainsString('srcdoc', $iframe);
         $this->assertStringNotContainsString('<script', $iframe);
 
-        $malicious = Branch::create([
-            'nama_cabang' => 'Cabang Jahat',
-            'map_iframe' => 'javascript:alert(document.cookie)',
-        ]);
-
-        $this->assertNull($malicious->clean_iframe);
+        $this->assertNull(MapEmbedHelper::iframe('javascript:alert(document.cookie)'));
+        $this->assertNull(MapEmbedHelper::iframe('https://evil.example.com/maps/embed'));
+        $this->assertNull(MapEmbedHelper::iframe('http://www.google.com/maps/embed?pb=abc'));
     }
 
     public function test_shipping_rate_is_editable_from_admin_with_rupiah_format(): void

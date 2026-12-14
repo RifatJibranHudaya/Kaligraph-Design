@@ -1,2 +1,6 @@
 User-agent: *
 Disallow:
+Disallow: /admin
+
+# Production: aktifkan sitemap dengan domain resmi Anda, contoh:
+# Sitemap: https://kafaadvertising.com/sitemap.xml

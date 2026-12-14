@@ -2,6 +2,10 @@
 
 @section('title', 'Login Staff & Admin - Kafa Advertising')
 
+@section('meta_robots')
+<meta name="robots" content="noindex, nofollow">
+@endsection
+
 @section('styles')
 <style>
   .auth-container {
@@ -233,7 +237,7 @@
 
     <div class="auth-footer">
       Bukan staff/admin? <a href="{{ route('login.customer') }}"><i class="bi bi-person-badge"></i> Masuk Portal Pelanggan</a><br>
-      <a href="{{ route('login') }}" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--text-muted); font-weight: normal;"><i class="bi bi-arrow-left"></i> Kembali ke Pilihan Login</a>
+      <a href="{{ route('home') }}" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--text-muted); font-weight: normal;"><i class="bi bi-arrow-left"></i> Kembali ke Beranda</a>
     </div>
   </div>
 </div>

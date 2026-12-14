@@ -347,12 +347,6 @@
           <i class="bi bi-box-arrow-in-right" style="font-size:12px; opacity:0.7;"></i>
         </a>
       </li>
-      <li>
-        <a href="{{ route('login.admin') }}" class="drawer-link" style="color: var(--text-stone);" onclick="closeSideNav()">
-          <span><i class="bi bi-shield-lock" style="margin-right:8px;"></i> Login Staf / Admin</span>
-          <i class="bi bi-box-arrow-in-right" style="font-size:12px; opacity:0.7;"></i>
-        </a>
-      </li>
     </ul>
   </div>
 

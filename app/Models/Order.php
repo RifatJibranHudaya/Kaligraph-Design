@@ -44,7 +44,7 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'user_id', 'branch_id', 'kategori', 'total', 'keterangan',
+        'user_id', 'kategori', 'total', 'keterangan',
         'status', 'nama_pelanggan', 'no_hp', 'alamat',
         'shipping_province', 'shipping_regency', 'shipping_district', 'shipping_village', 'shipping_detail',
         'kurir', 'nomor_resi', 'shipping_cost',
@@ -95,11 +95,6 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function branch()
-    {
-        return $this->belongsTo(Branch::class);
-    }
-
     public function items()
     {
         return $this->hasMany(OrderItem::class);
@@ -115,6 +110,10 @@ class Order extends Model
      */
     public function getTotalDibayarAttribute(): int
     {
+        if ($this->relationLoaded('payments')) {
+            return (int) $this->payments->sum('jumlah');
+        }
+
         return (int) $this->payments()->sum('jumlah');
     }
 

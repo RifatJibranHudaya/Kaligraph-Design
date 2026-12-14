@@ -843,8 +843,8 @@
       <td>{{ $order->alamat ?: '-' }}</td>
     </tr>
     <tr>
-      <th>Cabang</th>
-      <td>{{ $order->branch ? $order->branch->name : '-' }}</td>
+      <th>Cabang / Workshop</th>
+      <td>{{ $location?->subtitle ?: config('company.address') }}</td>
     </tr>
     <tr>
       <th>Status Order</th>

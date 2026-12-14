@@ -46,8 +46,8 @@ class ActivityLogController extends Controller
     /** Export log saat ini (ter-filter) ke CSV dan download langsung */
     public function exportCsv(Request $request)
     {
-        if (!auth()->user()->isSuperadmin()) {
-            return back()->with('error', 'Hanya Superadmin yang dapat mengekspor log aktivitas.');
+        if (!auth()->user()->hasPermission('activity_log', 'read')) {
+            return back()->with('error', 'Anda tidak memiliki izin mengekspor log aktivitas.');
         }
 
         $query = ActivityLog::query();
@@ -112,8 +112,8 @@ class ActivityLogController extends Controller
      */
     public function archive(Request $request)
     {
-        if (!auth()->user()->isSuperadmin()) {
-            return back()->with('error', 'Hanya Superadmin yang dapat mengarsipkan log aktivitas.');
+        if (!auth()->user()->hasPermission('activity_log', 'delete')) {
+            return back()->with('error', 'Anda tidak memiliki izin mengarsipkan log aktivitas.');
         }
 
         $count = ActivityLog::count();
@@ -131,8 +131,8 @@ class ActivityLogController extends Controller
     /** Hapus semua log (truncate) */
     public function clear(Request $request)
     {
-        if (!auth()->user()->isSuperadmin()) {
-            return back()->with('error', 'Hanya Superadmin yang dapat membersihkan log aktivitas.');
+        if (!auth()->user()->hasPermission('activity_log', 'delete')) {
+            return back()->with('error', 'Anda tidak memiliki izin membersihkan log aktivitas.');
         }
 
         ActivityLog::truncate();
@@ -145,7 +145,7 @@ class ActivityLogController extends Controller
     /** Download file arsip CSV yang sudah tersimpan di storage */
     public function downloadArchive(string $filename)
     {
-        if (!auth()->user()->isSuperadmin()) {
+        if (!auth()->user()->hasPermission('activity_log', 'read')) {
             abort(403);
         }
 

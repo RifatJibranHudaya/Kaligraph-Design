@@ -192,6 +192,7 @@ class OrderPaymentHardeningTest extends TestCase
             'password' => bcrypt('password'),
             'level' => 'customer',
             'user_type' => 'customer',
+            'email_verified_at' => now(),
         ]);
 
         $order = $this->makeOrder([

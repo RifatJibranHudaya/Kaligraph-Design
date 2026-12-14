@@ -123,15 +123,18 @@
         Auto-archive ke CSV dipicu otomatis saat log ≥ <strong>{{ number_format($threshold) }}</strong> baris.
       </div>
     </div>
-    @if(auth()->user()->isSuperadmin())
+    @if(auth()->user()->hasPermission('activity_log', 'read') || auth()->user()->hasPermission('activity_log', 'delete'))
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        @if(auth()->user()->hasPermission('activity_log', 'read'))
         {{-- Export CSV (filtered) --}}
         <a href="{{ route('activity_log.export_csv', request()->query()) }}"
            class="btn btn-sm btn-success"
            title="Download log yang ditampilkan saat ini sebagai CSV">
           <i class="bi bi-download"></i> Export CSV
         </a>
+        @endif
 
+        @if(auth()->user()->hasPermission('activity_log', 'delete'))
         {{-- Archive manual --}}
         <form method="POST" action="{{ route('activity_log.archive') }}"
               onsubmit="return confirm('Arsipkan semua log lama ke CSV dan bersihkan database? 100 baris terbaru tetap dipertahankan.')">
@@ -149,6 +152,7 @@
             <i class="bi bi-trash3-fill"></i> Bersihkan Log
           </button>
         </form>
+        @endif
       </div>
     @endif
   </div>
@@ -312,7 +316,7 @@
                 <th>Nama File</th>
                 <th>Ukuran</th>
                 <th>Terakhir Diubah</th>
-                @if(auth()->user()->isSuperadmin())
+                @if(auth()->user()->hasPermission('activity_log', 'read'))
                   <th>Aksi</th>
                 @endif
               </tr>
@@ -327,7 +331,7 @@
                   </td>
                   <td style="white-space:nowrap;">{{ $file['size'] }} KB</td>
                   <td style="font-size:12px; white-space:nowrap;">{{ $file['modified'] }}</td>
-                  @if(auth()->user()->isSuperadmin())
+                  @if(auth()->user()->hasPermission('activity_log', 'read'))
                     <td>
                       <a href="{{ route('activity_log.download_archive', $file['name']) }}"
                          class="btn btn-sm btn-success" style="font-size:12px; padding:4px 10px;">

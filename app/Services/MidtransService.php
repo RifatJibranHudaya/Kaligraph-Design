@@ -252,7 +252,7 @@ class MidtransService
             );
 
             if ($result['recorded'] && $result['payment']) {
-                OrderNotifier::paymentReceived($result['order'], $result['payment']);
+                OrderNotifier::midtransPaymentReceived($result['order'], $result['payment']);
             }
 
             Log::info("Midtrans Webhook: Payment processed for Order #{$order->id}", [
@@ -335,7 +335,7 @@ class MidtransService
                 );
 
                 if ($result['recorded'] && $result['payment']) {
-                    OrderNotifier::paymentReceived($result['order'], $result['payment']);
+                    OrderNotifier::midtransPaymentReceived($result['order'], $result['payment']);
                 }
 
                 return [

@@ -205,32 +205,6 @@
         </div>
       </div>
 
-      <!-- Spesifikasi Fisik & Pengiriman (Opsional) -->
-      <details id="boxSpecsShipping" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:16px;">
-        <summary style="font-weight:700; cursor:pointer; color:var(--text-main); font-size:12.5px; user-select:none; display:flex; justify-content:space-between; align-items:center;">
-          <span><i class="bi bi-box-seam" style="margin-right:4px;"></i> Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
-          <span style="font-size:11px; font-weight:normal; color:var(--text-muted);">(Klik untuk buka/tutup)</span>
-        </summary>
-        <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="font-size:11px;">Berat (Gram)</label>
-            <input type="text" name="berat_gram" class="form-control rupiah-mask" placeholder="cth. 1.500" value="{{ old('berat_gram') }}">
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="font-size:11px;">P (cm)</label>
-            <input type="number" name="panjang_cm" class="form-control" placeholder="100" min="0" value="{{ old('panjang_cm') }}">
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="font-size:11px;">L (cm)</label>
-            <input type="number" name="lebar_cm" class="form-control" placeholder="50" min="0" value="{{ old('lebar_cm') }}">
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="font-size:11px;">T (cm)</label>
-            <input type="number" name="tinggi_cm" class="form-control" placeholder="10" min="0" value="{{ old('tinggi_cm') }}">
-          </div>
-        </div>
-      </details>
-
       <div class="form-group">
         <label class="form-label">Deskripsi & Spesifikasi Produk</label>
         <textarea name="deskripsi" class="form-control" rows="3" placeholder="Jelaskan material akrilik, ketebalan, jenis LED, garansi, dimensi, dll...">{{ old('deskripsi') }}</textarea>
@@ -477,32 +451,6 @@
           </div>
         </div>
 
-        <!-- Spesifikasi Fisik & Pengiriman Edit (Opsional) -->
-        <details id="editBoxSpecsShipping" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:16px;">
-          <summary style="font-weight:700; cursor:pointer; color:var(--text-main); font-size:12.5px; user-select:none; display:flex; justify-content:space-between; align-items:center;">
-            <span><i class="bi bi-box-seam" style="margin-right:4px;"></i> Spesifikasi Berat & Dimensi Fisik (Opsional)</span>
-            <span style="font-size:11px; font-weight:normal; color:var(--text-muted);">(Klik untuk buka/tutup)</span>
-          </summary>
-          <div style="margin-top:12px; display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label" style="font-size:11px;">Berat (Gram)</label>
-              <input type="text" name="berat_gram" id="edit_berat_gram" class="form-control rupiah-mask" placeholder="cth. 1.500">
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label" style="font-size:11px;">P (cm)</label>
-              <input type="number" name="panjang_cm" id="edit_panjang_cm" class="form-control" placeholder="100" min="0">
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label" style="font-size:11px;">L (cm)</label>
-              <input type="number" name="lebar_cm" id="edit_lebar_cm" class="form-control" placeholder="50" min="0">
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label" style="font-size:11px;">T (cm)</label>
-              <input type="number" name="tinggi_cm" id="edit_tinggi_cm" class="form-control" placeholder="10" min="0">
-            </div>
-          </div>
-        </details>
-
         <div class="form-group">
           <label class="form-label">Deskripsi & Spesifikasi</label>
           <textarea name="deskripsi" id="edit_deskripsi" class="form-control" rows="3"></textarea>
@@ -635,11 +583,6 @@ function selectProductType(type) {
   const pricingModeGroup = document.getElementById('pricingModeGroup');
   if (pricingModeGroup) pricingModeGroup.style.display = isEc ? 'none' : 'block';
 
-  const boxSpecs = document.getElementById('boxSpecsShipping');
-  if (boxSpecs) {
-    boxSpecs.open = isEc; // Buka otomatis untuk e-commerce, tutup untuk kustom
-  }
-
   if (isEc) {
     document.getElementById('calculatorFields').style.display = 'none';
     document.getElementById('groupHargaMax').style.display = 'none';
@@ -655,11 +598,6 @@ function toggleEditEcommerceFields(type) {
   document.getElementById('editEcommerceBox').style.display = isEc ? 'block' : 'none';
   const pricingGroup = document.getElementById('editPricingModeGroup');
   if (pricingGroup) pricingGroup.style.display = isEc ? 'none' : 'block';
-
-  const editSpecs = document.getElementById('editBoxSpecsShipping');
-  if (editSpecs && isEc) {
-    editSpecs.open = true;
-  }
 
   if (isEc) {
     document.getElementById('editCalculatorFields').style.display = 'none';
@@ -709,16 +647,7 @@ function openEditProductModal(p) {
   document.getElementById('edit_harga_max').value = (p.harga_max && p.harga_max > 0) ? formatRupiahString(p.harga_max) : '';
   document.getElementById('edit_price_per_m2').value = p.price_per_m2 ? formatRupiahString(p.price_per_m2) : '';
   document.getElementById('edit_min_area_m2').value = p.min_area_m2 || '1.0';
-  document.getElementById('edit_berat_gram').value = (p.berat_gram && p.berat_gram > 0) ? formatRupiahString(p.berat_gram) : '';
-  document.getElementById('edit_panjang_cm').value = p.panjang_cm || '';
-  document.getElementById('edit_lebar_cm').value = p.lebar_cm || '';
-  document.getElementById('edit_tinggi_cm').value = p.tinggi_cm || '';
   document.getElementById('edit_deskripsi').value = p.deskripsi || '';
-
-  const editSpecs = document.getElementById('editBoxSpecsShipping');
-  if (editSpecs) {
-    editSpecs.open = Boolean((p.berat_gram && p.berat_gram > 0) || p.panjang_cm || p.lebar_cm || p.tinggi_cm || p.tipe_produk === 'ecommerce');
-  }
 
   toggleEditEcommerceFields(p.tipe_produk || 'custom_wa');
 

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Branch;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
@@ -12,15 +11,13 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::with('branch')
-            ->where(function ($q) {
+        $users = User::where(function ($q) {
                 $q->whereNull('user_type')->orWhere('user_type', 'admin');
             })
             ->where('level', '!=', 'customer')
             ->latest('id')
             ->paginate(15);
-        $branches = Branch::all();
-        return view('users.index', compact('users', 'branches'));
+        return view('users.index', compact('users'));
     }
 
     public function store(Request $request)
@@ -31,7 +28,6 @@ class UserController extends Controller
             'phone'     => 'nullable|string|max:20',
             'password'  => 'required|string|min:6',
             'level'     => 'required|in:superadmin,owner,admin,kasir',
-            'branch_id' => 'nullable|exists:branches,id',
         ]);
 
         if ($denied = $this->authorizeLevelAssignment($validated['level'])) {
@@ -56,7 +52,6 @@ class UserController extends Controller
             'phone'     => 'nullable|string|max:20',
             'password'  => 'nullable|string|min:6',
             'level'     => 'required|in:superadmin,owner,admin,kasir',
-            'branch_id' => 'nullable|exists:branches,id',
         ]);
 
         $actor = auth()->user();
